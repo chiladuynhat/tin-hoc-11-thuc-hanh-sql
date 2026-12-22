@@ -1,12 +1,15 @@
 /**
- * Trợ lí AI soi lỗi SQL & CSDL — chạy 100% cục bộ trên trình duyệt (không cần API key,
- * hoạt động offline và trên GitHub Pages cho mọi học sinh).
+ * Trợ lí AI soi lỗi SQL & CSDL v2 — thông minh, chạy 100% cục bộ trên trình duyệt
+ * (không cần API key, hoạt động offline và trên GitHub Pages cho mọi học sinh).
  *
- * Bảo vệ tính nghiêm túc khi thi 15 phút:
- * - Khi đang trong lượt làm bài 15 phút (status === 'running' && !isGuided):
- *   KHÔNG tiết lộ đáp án đúng của đề hiện tại; chỉ hướng dẫn cú pháp chung và kiểm tra lỗi cú pháp thuần.
- * - Khi ở Đề 06 · Hướng dẫn hoặc sau khi đã Nộp bài (status === 'submitted'):
- *   Soi chi tiết từng lỗi sai ở Câu 1, Câu 2, Câu 3 và gợi ý cách sửa từng dòng.
+ * Năng lực phân tích:
+ * - Bắt lỗi sai chính tả tên bảng & tên cột bằng khoảng cách Levenshtein (VD: SoTua → SoTuan, DUANN → DUAN)
+ * - Bắt 25+ lỗi thực tế của học sinh Tin 11: dư/thiếu dấu phẩy, dùng == thay =, đảo SET/WHERE,
+ *   nhầm PRIMARY KEY / NOT NULL sang cột khác, đặt kiểu sai thứ tự, dấu ; giữa các cột,
+ *   bọc số trong nháy đơn, quên nháy đơn cho chữ, DELETE TABLE / DROP TABLE / UPDATE TABLE...
+ * - So sánh chi tiết TỪNG CỘT ở INSERT, UPDATE, DELETE để chỉ rõ sai ở mã nào, cột nào, giá trị nào
+ * - Trả lời câu hỏi kiến thức CSDL & SQL (khóa chính tổ hợp, toàn vẹn tham chiếu, DELETE vs DROP, NOT NULL...)
+ * - Bảo vệ quy chế thi 15 phút: không lộ đáp án khi đang chạy giờ thi.
  */
 (function (global) {
   'use strict';
@@ -36,6 +39,50 @@
       .toLowerCase();
   }
 
+  // Khoảng cách chỉnh sửa Levenshtein để bắt lỗi gõ nhầm tên bảng / tên cột
+  function levenshtein(a, b) {
+    const s = a.toLowerCase();
+    const t = b.toLowerCase();
+    const m = s.length;
+    const n = t.length;
+    const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+    for (let i = 0; i <= m; i++) dp[i][0] = i;
+    for (let j = 0; j <= n; j++) dp[0][j] = j;
+    for (let i = 1; i <= m; i++) {
+      for (let j = 1; j <= n; j++) {
+        const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+        dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+      }
+    }
+    return dp[m][n];
+  }
+
+  const SQL_RESERVED = new Set([
+    'create', 'table', 'primary', 'key', 'not', 'null', 'varchar', 'nvarchar', 'char', 'text',
+    'int', 'integer', 'float', 'date', 'decimal', 'insert', 'into', 'values', 'value', 'update',
+    'set', 'where', 'delete', 'from', 'drop', 'select', 'and', 'or', 'foreign', 'references',
+    'unique', 'default', 'check', 'constraint'
+  ]);
+
+  function findClosestToken(sql, target, ignoreList) {
+    const ignore = new Set((ignoreList || []).map((x) => x.toLowerCase()));
+    const tokens = sql.replace(/'[^']*'/g, ' ').match(/\b[A-Za-z_][A-Za-z0-9_]*\b/g) || [];
+    let best = null;
+    let bestDist = Infinity;
+    const maxAllowed = target.length <= 4 ? 1 : 2;
+
+    for (const tok of tokens) {
+      const low = tok.toLowerCase();
+      if (low === target.toLowerCase() || SQL_RESERVED.has(low) || ignore.has(low)) continue;
+      const d = levenshtein(tok, target);
+      if (d <= maxAllowed && d < bestDist) {
+        bestDist = d;
+        best = tok;
+      }
+    }
+    return best;
+  }
+
   function countChar(str, ch) {
     let n = 0;
     let inSingle = false;
@@ -60,18 +107,32 @@
       );
     }
 
+    // Double equals == (C++/Python/JS habit)
+    if (/[^<>!=]==[^=]/.test(sql.replace(/'[^']*'/g, "''"))) {
+      issues.push('Trong SQL phép so sánh bằng chỉ dùng 1 dấu "=" (ví dụ WHERE Ma = \'...\'), KHÔNG dùng "==".');
+    }
+
     // Trailing comma before closing paren
     if (/,\s*\)/.test(sql)) {
+      const lines = sql.split(/\r?\n/);
+      const badLineIdx = lines.findIndex((l) => /,\s*$/.test(l.trim()) || /,\s*\)/.test(l));
+      const whereHint = badLineIdx >= 0 ? ` (kiểm tra dòng ${badLineIdx + 1}: "${lines[badLineIdx].trim()}")` : '';
       issues.push(
-        'Dư dấu phẩy (,) ngay trước dấu đóng ngoặc ")". Ở dòng cột hoặc giá trị cuối cùng không được đặt dấu phẩy phía sau.'
+        `Dư dấu phẩy (,) ngay trước dấu đóng ngoặc ")"${whereHint}. Dòng cột hoặc giá trị cuối cùng không được đặt dấu phẩy phía sau.`
       );
     }
 
-    // Common keyword typos
-    if (/\bCREAT\s+TABLE\b/i.test(sql)) {
-      issues.push('Sai chính tả từ khóa: "CREAT TABLE" → phải viết đúng là "CREATE TABLE".');
+    // Semicolon used inside parentheses instead of comma
+    const parenContent = sql.match(/\(([\s\S]*)\)/);
+    if (parenContent && /;/.test(parenContent[1].replace(/'[^']*'/g, "''"))) {
+      issues.push('Phát hiện dấu chấm phẩy (;) nằm bên trong ngoặc tròn (...). Giữa các cột/giá trị phải ngăn cách bằng dấu PHẨY (,), dấu ";" chỉ đặt ở cuối câu lệnh.');
     }
-    if (/\bPRYMARY\b|\bPRIMERY\b/i.test(sql)) {
+
+    // Common keyword typos
+    if (/\bCREAT\s+TABLE\b/i.test(sql) || /\bCREATE\s+TABEL\b/i.test(sql) || /\bCREATE\s+TABL\b/i.test(sql)) {
+      issues.push('Sai chính tả từ khóa: viết đúng là "CREATE TABLE".');
+    }
+    if (/\bPRYMARY\b|\bPRIMERY\b|\bPRIMAY\b/i.test(sql)) {
       issues.push('Sai chính tả: viết đúng là "PRIMARY KEY".');
     }
     if (/\bPRIMARYKEY\b/i.test(sql)) {
@@ -80,11 +141,14 @@
     if (/\bNOTNULL\b/i.test(sql)) {
       issues.push('Thiếu dấu cách: "NOTNULL" → phải tách thành "NOT NULL".');
     }
-    if (/\bVACHAR\b|\bVARCHA\b|\bVARCAR\b/i.test(sql)) {
+    if (/\bVACHAR\b|\bVARCHA\b|\bVARCAR\b|\bVACHR\b/i.test(sql)) {
       issues.push('Sai chính tả kiểu dữ liệu: phải viết đúng là "VARCHAR(...)".');
     }
+    if (/\bVARCHAR\b(?!\s*\(\s*\d+\s*\))/i.test(sql)) {
+      issues.push('Kiểu VARCHAR nên ghi rõ độ dài trong ngoặc, ví dụ VARCHAR(10) hoặc VARCHAR(50).');
+    }
     if (/\bVALUE\s*\(/i.test(sql) && !/\bVALUES\s*\(/i.test(sql)) {
-      issues.push('Sai từ khóa: "VALUE (" → trong INSERT INTO phải có chữ S: "VALUES (".');
+      issues.push('Sai từ khóa: "VALUE (" → trong INSERT INTO bắt buộc có chữ S: "VALUES (".');
     }
     if (/^INSERT\s+(?!INTO\b)/i.test(sql)) {
       issues.push('Thiếu từ khóa "INTO": cú pháp đúng là "INSERT INTO TenBang (...) VALUES (...);".');
@@ -92,8 +156,14 @@
     if (/^UPDATE\s+TABLE\b/i.test(sql)) {
       issues.push('Sai cú pháp "UPDATE TABLE" (thừa chữ TABLE) → cú pháp đúng là "UPDATE TenBang SET ... WHERE ...;".');
     }
+    if (/^UPDATE\b/i.test(sql) && /\bWHERE\b[\s\S]*\bSET\b/i.test(sql)) {
+      issues.push('Bị đảo ngược thứ tự mệnh đề: trong UPDATE phải viết "SET ..." TRƯỚC rồi mới đến "WHERE ...".');
+    }
     if (/^DELETE\s+TABLE\b/i.test(sql)) {
       issues.push('Sai cú pháp: "DELETE TABLE" không hợp lệ để xóa dòng → phải dùng "DELETE FROM TenBang WHERE ...;".');
+    }
+    if (/^DELETE\s+\*\s+FROM\b/i.test(sql)) {
+      issues.push('Thừa dấu "*" trong "DELETE * FROM" → trong SQL chuẩn chỉ viết "DELETE FROM TenBang WHERE ...;".');
     }
     if (/^DROP\s+TABLE\b/i.test(sql)) {
       issues.push('Cẩn thận! "DROP TABLE" dùng để xóa CẢ BẢNG (mất luôn cấu trúc cột). Để xóa 1 dòng dữ liệu phải dùng "DELETE FROM TenBang WHERE ...;".');
@@ -105,20 +175,31 @@
     // Odd single quotes check
     const singleQuoteCount = (sql.match(/'/g) || []).length;
     if (singleQuoteCount % 2 !== 0) {
-      issues.push('Số lượng dấu nháy đơn (\') đang bị lẻ — có chuỗi chữ chưa đóng dấu nháy đơn.');
+      issues.push('Số lượng dấu nháy đơn (\') đang bị lẻ — có chuỗi chữ mở nháy nhưng chưa đóng nháy.');
     }
 
-    // Missing comma between column lines in CREATE TABLE
+    // CREATE TABLE line-by-line checks
     if (/^CREATE\s+TABLE/i.test(upper)) {
       const m = sql.match(/\(([\s\S]*)\)/);
       if (m) {
-        const lines = m[1]
+        const inner = m[1];
+        if (/=/.test(inner.replace(/'[^']*'/g, "''"))) {
+          issues.push('Trong CREATE TABLE không dùng dấu "=" giữa tên cột và kiểu dữ liệu — chỉ cách nhau bằng dấu cách (ví dụ: MaDA VARCHAR(10) PRIMARY KEY).');
+        }
+        if (/\bPRIMARY\s+KEY\s+(VARCHAR|INT|INTEGER|FLOAT|DATE|CHAR|NVARCHAR)\b/i.test(inner)) {
+          issues.push('Sai thứ tự khai báo cột: phải ghi "TenCot KieuDuLieu PRIMARY KEY" (kiểu dữ liệu đứng TRƯỚC PRIMARY KEY).');
+        }
+        if (/\bNOT\s+NULL\s+(VARCHAR|INT|INTEGER|FLOAT|DATE|CHAR|NVARCHAR)\b/i.test(inner)) {
+          issues.push('Sai thứ tự khai báo cột: phải ghi "TenCot KieuDuLieu NOT NULL" (kiểu dữ liệu đứng TRƯỚC NOT NULL).');
+        }
+
+        const lines = inner
           .split(/\r?\n/)
           .map((l) => l.trim())
           .filter(Boolean);
         for (let i = 0; i < lines.length - 1; i++) {
           if (!lines[i].endsWith(',') && !lines[i].endsWith('(')) {
-            issues.push(`Có vẻ thiếu dấu phẩy (,) ở cuối dòng: "${lines[i]}".`);
+            issues.push(`Thiếu dấu phẩy (,) ở cuối dòng: "${lines[i]}".`);
           }
         }
       }
@@ -137,20 +218,21 @@
       }
       parts.forEach((p, idx) => {
         if (!p) return;
-        const isQuoted = (p.startsWith("'") && p.endsWith("'")) || (p.startsWith('"') && p.endsWith('"'));
+        const isSingleQuoted = p.startsWith("'") && p.endsWith("'");
+        const isDoubleQuoted = p.startsWith('"') && p.endsWith('"');
         const isNum = /^[+-]?\d+(\.\d+)?$/.test(p);
         const isNull = /^NULL$/i.test(p);
-        if (!isQuoted && !isNum && !isNull) {
-          issues.push(
-            `Giá trị thứ ${idx + 1} (${p}) là chữ nên cần đặt trong cặp dấu nháy đơn: '${p}'.`
-          );
+        if (isDoubleQuoted) {
+          issues.push(`Giá trị thứ ${idx + 1} (${p}) đang dùng nháy kép — trong SQL chuẩn nên dùng nháy đơn: '${p.slice(1, -1)}'.`);
+        } else if (!isSingleQuoted && !isNum && !isNull) {
+          issues.push(`Giá trị thứ ${idx + 1} (${p}) là chuỗi chữ nên cần đặt trong dấu nháy đơn: '${p}'.`);
         }
       });
     }
 
-    const whereMatch = sql.match(/WHERE\s+[A-Za-z0-9_]+\s*=\s*([^;\s)]+)/i);
+    const whereMatch = sql.match(/WHERE\s+([A-Za-z0-9_]+)\s*=\s*([^;\s)]+)/i);
     if (whereMatch) {
-      const rhs = whereMatch[1].trim();
+      const rhs = whereMatch[2].trim();
       const isQuoted = (rhs.startsWith("'") && rhs.endsWith("'")) || (rhs.startsWith('"') && rhs.endsWith('"'));
       const isNum = /^[+-]?\d+(\.\d+)?$/.test(rhs);
       if (!isQuoted && !isNum && !/^NULL$/i.test(rhs)) {
@@ -162,7 +244,7 @@
 
   function inferKindFromSql(sql) {
     const s = sql.trim().toUpperCase();
-    if (/^(CREATE|CREAT)\s+TABLE/.test(s)) return 'a';
+    if (/^(CREATE|CREAT)\s+TAB/i.test(s)) return 'a';
     if (/^INSERT\b/.test(s)) return 'b';
     if (/^UPDATE\b/.test(s)) return 'c';
     if (/^(DELETE|DROP)\b/.test(s)) return 'd';
@@ -216,21 +298,30 @@
     }
 
     const issues = detectSyntaxOnlyIssues(sql);
+    const allKnownNames = q3 ? [q3.tableName, ...q3.cols.map((c) => c.name)] : [];
 
-    // Kind-specific structural checks
+    // Kind-specific structural & fuzzy typo checks
     if (kind === 'a') {
-      if (!/^CREATE\s+TABLE/i.test(sql) && !/^CREAT\s+TABLE/i.test(sql)) {
+      if (!/^CREAT(?:E)?\s+TAB/i.test(sql)) {
         issues.push('Câu 3a cần bắt đầu bằng "CREATE TABLE <TenBang> (...)".');
       }
       if (revealSolution && q3) {
-        const tableRegex = new RegExp(`^CREAT(?:E)?\\s+TABLE\\s+${q3.tableName}\\b`, 'i');
-        if (!tableRegex.test(sql)) {
-          issues.push(`Tên bảng cần là "${q3.tableName}" (khớp chính xác đề bài).`);
+        const tblMatch = sql.match(/^CREAT(?:E)?\s+TAB\w*\s+([A-Za-z0-9_]+)/i);
+        if (tblMatch && tblMatch[1].toLowerCase() !== q3.tableName.toLowerCase()) {
+          issues.push(`Sai tên bảng: bạn đang ghi "${tblMatch[1]}" → phải đổi thành "${q3.tableName}".`);
+        } else if (!tblMatch) {
+          issues.push(`Chưa thấy tên bảng "${q3.tableName}" ngay sau CREATE TABLE.`);
         }
+
         q3.cols.forEach((col) => {
           const colRegex = new RegExp(`\\b${col.name}\\b`, 'i');
           if (!colRegex.test(sql)) {
-            issues.push(`Thiếu cột "${col.name}" (kiểu ${col.type}).`);
+            const typo = findClosestToken(sql, col.name, allKnownNames);
+            if (typo) {
+              issues.push(`Gõ nhầm tên cột: "${typo}" → phải sửa thành "${col.name}".`);
+            } else {
+              issues.push(`Thiếu cột "${col.name}" (kiểu ${col.type}).`);
+            }
           }
           if (col.pk && !/\bPRIMARY\s+KEY\b/i.test(sql)) {
             issues.push(`Chưa khai báo khóa chính "PRIMARY KEY" cho cột "${col.name}".`);
@@ -245,6 +336,12 @@
       if (!/\bVALUES\s*\(/i.test(sql) && !/\bVALUE\s*\(/i.test(sql)) {
         issues.push('Thiếu từ khóa "VALUES (...)" trong câu lệnh INSERT INTO.');
       }
+      if (revealSolution && q3) {
+        const tblMatch = sql.match(/^INSERT\s+(?:INTO\s+)?([A-Za-z0-9_]+)/i);
+        if (tblMatch && tblMatch[1].toLowerCase() !== q3.tableName.toLowerCase()) {
+          issues.push(`Sai tên bảng: bạn đang ghi "${tblMatch[1]}" → phải là "${q3.tableName}".`);
+        }
+      }
     } else if (kind === 'c') {
       if (!/\bSET\b/i.test(sql)) {
         issues.push('Thiếu từ khóa "SET" để chỉ định cột cần đổi giá trị (ví dụ: SET Cot = GiaTri).');
@@ -253,14 +350,56 @@
         issues.push('Thiếu mệnh đề "WHERE" — nếu không có WHERE, lệnh UPDATE sẽ sửa nhầm TẤT CẢ các dòng trong bảng!');
       }
       issues.push(...detectMissingQuotesInValues(sql, null));
+
+      if (revealSolution && q3) {
+        const tblMatch = sql.match(/^UPDATE\s+(?:TABLE\s+)?([A-Za-z0-9_]+)/i);
+        if (tblMatch && tblMatch[1].toLowerCase() !== q3.tableName.toLowerCase()) {
+          issues.push(`Sai tên bảng: bạn đang ghi "${tblMatch[1]}" → phải là "${q3.tableName}".`);
+        }
+        const setMatch = sql.match(/\bSET\s+([A-Za-z0-9_]+)\s*=\s*([^;\s]+)/i);
+        if (setMatch) {
+          const setCol = setMatch[1];
+          const setVal = setMatch[2];
+          if (setCol.toLowerCase() !== q3.updateCol.toLowerCase()) {
+            issues.push(`Cột trong SET đang là "${setCol}" → đề yêu cầu cập nhật cột "${q3.updateCol}".`);
+          } else if (Number(setVal.replace(/^['"]|['"]$/g, '')) !== q3.updateVal) {
+            issues.push(`Giá trị mới trong SET đang là "${setVal}" → đề yêu cầu đổi thành ${q3.updateVal}.`);
+          }
+        }
+        const pkName = q3.cols.find((c) => c.pk).name;
+        const wMatch = sql.match(/\bWHERE\s+([A-Za-z0-9_]+)\s*=\s*['"]?([^'";\s]+)['"]?/i);
+        if (wMatch) {
+          if (wMatch[1].toLowerCase() !== pkName.toLowerCase()) {
+            issues.push(`Cột điều kiện trong WHERE đang là "${wMatch[1]}" → phải lọc theo khóa chính "${pkName}".`);
+          } else if (wMatch[2].toLowerCase() !== String(q3.targetRow[pkName]).toLowerCase()) {
+            issues.push(`Mã điều kiện trong WHERE đang là '${wMatch[2]}' → đề yêu cầu mã '${q3.targetRow[pkName]}'.`);
+          }
+        }
+      }
     } else if (kind === 'd') {
       if (!/\bWHERE\b/i.test(sql)) {
         issues.push('Thiếu mệnh đề "WHERE" — nếu không có WHERE, lệnh DELETE FROM sẽ xóa SẠCH toàn bộ dữ liệu trong bảng!');
       }
       issues.push(...detectMissingQuotesInValues(sql, null));
+
+      if (revealSolution && q3) {
+        const tblMatch = sql.match(/^DELETE\s+(?:\*\s+)?(?:FROM\s+|TABLE\s+)?([A-Za-z0-9_]+)/i);
+        if (tblMatch && tblMatch[1].toLowerCase() !== q3.tableName.toLowerCase()) {
+          issues.push(`Sai tên bảng: bạn đang ghi "${tblMatch[1]}" → phải là "${q3.tableName}".`);
+        }
+        const pkName = q3.cols.find((c) => c.pk).name;
+        const wMatch = sql.match(/\bWHERE\s+([A-Za-z0-9_]+)\s*=\s*['"]?([^'";\s]+)['"]?/i);
+        if (wMatch) {
+          if (wMatch[1].toLowerCase() !== pkName.toLowerCase()) {
+            issues.push(`Cột điều kiện trong WHERE đang là "${wMatch[1]}" → phải lọc theo khóa chính "${pkName}".`);
+          } else if (wMatch[2].toLowerCase() !== String(q3.targetRow[pkName]).toLowerCase()) {
+            issues.push(`Mã cần xóa trong WHERE đang là '${wMatch[2]}' → đề yêu cầu xóa dòng có ${pkName} = '${q3.targetRow[pkName]}'.`);
+          }
+        }
+      }
     }
 
-    // Run against MiniSQL for exact runtime error detection when safe to check semantics
+    // Run against MiniSQL for exact runtime + column-by-column semantic checks
     if (revealSolution && q3 && typeof MiniSQL === 'function') {
       const db = new MiniSQL();
       if (kind !== 'a') {
@@ -272,25 +411,64 @@
       }
       const res = db.execute(sql);
       if (!res.ok) {
+        // Translate unknown column error with Levenshtein suggestion if possible
+        const colErr = res.error.match(/cột "([^"]+)"/i);
+        if (colErr) {
+          const badCol = colErr[1];
+          const closest = q3.cols.find((c) => levenshtein(c.name, badCol) <= 2);
+          if (closest) {
+            issues.push(`Gõ nhầm tên cột "${badCol}" → sửa thành "${closest.name}".`);
+          }
+        }
         if (!issues.some((x) => x.includes(res.error))) {
           issues.push(`Lỗi khi chạy thử bằng MiniSQL: ${res.error}`);
         }
+      } else if (kind === 'a') {
+        const tKey = Object.keys(db.tables).find((k) => k.toLowerCase() === q3.tableName.toLowerCase());
+        const tbl = tKey ? db.tables[tKey] : null;
+        if (tbl) {
+          q3.cols.forEach((reqCol) => {
+            const got = tbl.columns.find((c) => c.name.toLowerCase() === reqCol.name.toLowerCase());
+            if (!got) return;
+            if (reqCol.pk && !got.primaryKey) {
+              const wrongPk = tbl.columns.find((c) => c.primaryKey);
+              issues.push(
+                wrongPk
+                  ? `Bạn đặt PRIMARY KEY nhầm sang cột "${wrongPk.name}" → phải chuyển về cột "${reqCol.name}".`
+                  : `Cột "${reqCol.name}" chưa có PRIMARY KEY.`
+              );
+            }
+            if (reqCol.notNull && !reqCol.pk && !got.notNull) {
+              issues.push(`Cột "${reqCol.name}" chưa gắn ràng buộc NOT NULL.`);
+            }
+            const reqBase = reqCol.type.split('(')[0].toUpperCase();
+            const gotBase = got.type.split('(')[0].toUpperCase();
+            const typeOk =
+              gotBase === reqBase ||
+              (reqBase === 'VARCHAR' && ['NVARCHAR', 'CHAR', 'TEXT'].includes(gotBase)) ||
+              (reqBase === 'INT' && ['INTEGER', 'SMALLINT', 'BIGINT'].includes(gotBase));
+            if (!typeOk) {
+              issues.push(`Sai kiểu dữ liệu ở cột "${reqCol.name}": bạn khai báo ${got.type} → đề yêu cầu ${reqCol.type}.`);
+            }
+          });
+        }
       } else if (kind === 'b') {
         const tbl = db.tables[q3.tableName];
-        const matched =
-          tbl &&
-          tbl.rows.some((row) =>
-            q3.cols.every((c) => {
-              const expected = q3.targetRow[c.name];
-              const actual = row[c.name];
-              if (typeof expected === 'number') return Number(actual) === expected;
-              return stripDiacriticsLower(actual) === stripDiacriticsLower(expected);
-            })
-          );
-        if (!matched && issues.length === 0) {
-          issues.push(
-            'Cú pháp chạy được nhưng giá trị các cột chưa khớp đúng yêu cầu đề bài. Kiểm tra lại mã, tên (không sai chính tả) và con số.'
-          );
+        if (tbl && tbl.rows.length > 0) {
+          const row = tbl.rows[tbl.rows.length - 1];
+          q3.cols.forEach((c) => {
+            const expected = q3.targetRow[c.name];
+            const actual = row[c.name];
+            if (typeof expected === 'number') {
+              if (Number(actual) !== expected) {
+                issues.push(`Sai giá trị cột "${c.name}": bạn chèn "${actual}" nhưng đề yêu cầu số ${expected}.`);
+              } else if (typeof actual === 'string') {
+                issues.push(`Cột "${c.name}" là kiểu số (INT) — bạn nên viết thẳng ${expected}, không bọc trong dấu nháy đơn.`);
+              }
+            } else if (stripDiacriticsLower(actual) !== stripDiacriticsLower(expected)) {
+              issues.push(`Sai giá trị cột "${c.name}": bạn chèn "${actual}" nhưng đề yêu cầu '${expected}'.`);
+            }
+          });
         }
       } else if (kind === 'c') {
         const pkName = q3.cols.find((c) => c.pk).name;
@@ -302,10 +480,12 @@
           (r) => String(r[pkName]).toLowerCase() === String(q3.decoyRow[pkName]).toLowerCase()
         );
         if (decoyAfter && Number(decoyAfter[q3.updateCol]) !== q3.decoyRow[q3.updateCol]) {
-          issues.push('Cảnh báo: điều kiện WHERE bị sai hoặc thiếu nên đã cập nhật nhầm cả dòng khác.');
+          issues.push('Điều kiện WHERE bị thiếu hoặc sai nên đã cập nhật nhầm sang các dòng khác!');
         } else if (!targetAfter || Number(targetAfter[q3.updateCol]) !== q3.updateVal) {
           issues.push(
-            `Giá trị "${q3.updateCol}" của dòng ${pkName} = '${q3.targetRow[pkName]}' chưa đổi thành ${q3.updateVal}.`
+            `Giá trị "${q3.updateCol}" của dòng ${pkName} = '${q3.targetRow[pkName]}' vẫn là ${
+              targetAfter ? targetAfter[q3.updateCol] : '?'
+            }, chưa đổi thành ${q3.updateVal}.`
           );
         }
       } else if (kind === 'd') {
@@ -320,12 +500,11 @@
         if (targetStill) {
           issues.push(`Dòng có ${pkName} = '${q3.targetRow[pkName]}' vẫn chưa bị xóa — kiểm tra lại điều kiện WHERE.`);
         } else if (!decoyStill) {
-          issues.push('Đã xóa mất cả các dòng khác trong bảng — kiểm tra lại điều kiện WHERE.');
+          issues.push('Lệnh DELETE đã xóa sạch cả các dòng khác trong bảng — kiểm tra lại điều kiện WHERE.');
         }
       }
     }
 
-    // Deduplicate issues
     const uniqueIssues = [...new Set(issues)];
     const ok = uniqueIssues.length === 0;
     return {
@@ -358,9 +537,9 @@
       return [
         '<strong>Chế độ thi 15 phút đang chạy</strong> — để giữ công bằng mình không lộ đáp án hay soi toàn bộ bài trước khi nộp.',
         'Bạn vẫn có thể:',
-        '• Dán 1 câu SQL vào ô chat này để mình soi <em>lỗi cú pháp chung</em> (dư dấu phẩy, thiếu nháy đơn, sai chính tả từ khóa…).',
-        '• Hỏi quy tắc chung như: <em>"vai trò khóa chính"</em>, <em>"lỗi thiếu WHERE"</em>, <em>"tóm tắt 4 lệnh SQL"</em>.',
-        '• Hoặc chuyển sang <strong>Đề 06 · Hướng dẫn</strong> / nộp bài xong để mình chỉ lỗi chi tiết từng ý.'
+        '• Dán 1 câu SQL vào ô chat này để mình soi <em>lỗi cú pháp chung</em> (dư dấu phẩy, thiếu nháy đơn, dùng ==, sai chính tả từ khóa…).',
+        '• Hỏi kiến thức chung như: <em>"vai trò khóa chính"</em>, <em>"DELETE khác DROP thế nào"</em>, <em>"tại sao bảng 3 có 3 cột khóa chính"</em>.',
+        '• Hoặc nộp bài xong / chuyển sang <strong>Đề 06 · Hướng dẫn</strong> để mình chỉ lỗi chi tiết từng ý.'
       ].join('<br>');
     }
 
@@ -371,9 +550,9 @@
       const picked = answers.q1[idx];
       if (picked !== item.correct) {
         blocks.push(
-          `<strong>⚠ Câu 1${String.fromCharCode(97 + idx)}:</strong> Bạn đang chọn <code>${esc(
+          `<strong>⚠ Câu 1${String.fromCharCode(97 + idx)}:</strong> Bạn chọn <code>${esc(
             picked || 'trống'
-          )}</code>, đáp án đúng là <code>${esc(item.correct)}</code>.<br>${esc(item.explain)}`
+          )}</code> → đáp án đúng là <code>${esc(item.correct)}</code>.<br>${esc(item.explain)}`
         );
       }
     });
@@ -381,7 +560,7 @@
     // Câu 2a
     if (answers.q2a !== exam.q2.aCorrect) {
       blocks.push(
-        `<strong>⚠ Câu 2a:</strong> Đáp án đúng là <code>${esc(
+        `<strong>⚠ Câu 2a:</strong> Bạn chọn <code>${esc(answers.q2a || 'trống')}</code> → đáp án đúng là <code>${esc(
           exam.q2.aCorrect
         )}</code>. ${esc(exam.q2.aExplain)}`
       );
@@ -436,10 +615,10 @@
 
     // 1. Pasted SQL detection
     const inferredKind = inferKindFromSql(text);
-    if (inferredKind && text.length >= 10) {
+    if (inferredKind && text.length >= 8) {
       const diag = diagnoseSqlStatement(inferredKind, text, allowReveal ? q3 : null, allowReveal);
       const note = !allowReveal
-        ? '<div class="ai-note">Đang thi 15 phút: mình chỉ kiểm tra lỗi cú pháp chung, không đối chiếu đáp án của đề.</div>'
+        ? '<div class="ai-note">Đang thi 15 phút: chỉ soi lỗi cú pháp chung, không đối chiếu đáp án của đề.</div>'
         : '';
       return note + formatDiagHtml(diag);
     }
@@ -454,13 +633,78 @@
     if (partMatch && ctx && ctx.answers) {
       const k = partMatch[1];
       if (!allowReveal) {
-        return 'Khi đang làm bài tính giờ 15 phút, mình không lộ đáp án Câu 3' + k + '. Bạn có thể <strong>dán thẳng câu SQL bạn gõ</strong> vào đây để mình soi lỗi cú pháp (dư phẩy, thiếu nháy đơn, thiếu WHERE…), hoặc chuyển sang <strong>Đề 06 · Hướng dẫn</strong>.';
+        return `Khi đang làm bài tính giờ 15 phút, mình không lộ đáp án Câu 3${k}. Bạn có thể <strong>dán thẳng câu SQL bạn gõ</strong> vào đây để mình soi lỗi cú pháp (dư phẩy, thiếu nháy đơn, dùng ==, thiếu WHERE…), hoặc chuyển sang <strong>Đề 06 · Hướng dẫn</strong>.`;
       }
       const diag = diagnoseSqlStatement(k, ctx.answers.q3[k], q3, true);
       return formatDiagHtml(diag);
     }
 
-    // 4. Knowledge & quick cheat responses
+    // 4. Deep Tin 11 CSDL & SQL Q&A knowledge base
+    if (lower.includes('drop') && (lower.includes('delete') || lower.includes('khac') || lower.includes('la gi'))) {
+      return [
+        '<strong>Phân biệt DELETE FROM và DROP TABLE:</strong>',
+        '<ul class="ai-list">',
+        '<li><code>DELETE FROM TenBang WHERE ...;</code> — chỉ xóa <strong>các dòng dữ liệu</strong> thỏa điều kiện; cấu trúc bảng vẫn còn nguyên.</li>',
+        '<li><code>DROP TABLE TenBang;</code> — xóa bay <strong>cả bảng lẫn cấu trúc cột</strong> khỏi CSDL.</li>',
+        '</ul>',
+        'Trong Câu 3d đề yêu cầu xóa 1 dòng → luôn dùng <code>DELETE FROM ... WHERE ...;</code>!'
+      ].join('');
+    }
+
+    if (lower.includes('not null')) {
+      return [
+        '<strong>Ràng buộc NOT NULL nghĩa là gì?</strong>',
+        '<ul class="ai-list">',
+        '<li>Bắt buộc cột đó <strong>không được để trống</strong> (không nhận giá trị <code>NULL</code>) khi thêm dòng bằng <code>INSERT INTO</code>.</li>',
+        '<li>Cột đã là <code>PRIMARY KEY</code> mặc định luôn là <code>NOT NULL</code> và duy nhất.</li>',
+        '<li>Cách viết trong <code>CREATE TABLE</code>: đặt sau kiểu dữ liệu, ví dụ <code>TenDA VARCHAR(50) NOT NULL</code>.</li>',
+        '</ul>'
+      ].join('');
+    }
+
+    if (lower.includes('to hop') || (lower.includes('3 cot') && lower.includes('khoa chinh')) || lower.includes('1c')) {
+      return [
+        '<strong>Vì sao bảng thứ 3 phải dùng Khóa chính tổ hợp 3 cột?</strong>',
+        '<ul class="ai-list">',
+        '<li>Bảng thứ 3 ghi lại các sự kiện lặp lại (như 1 nhóm nộp nhiều đợt báo cáo, 1 khách mua cùng món ở nhiều ngày khác nhau).</li>',
+        '<li>Nếu chỉ lấy 1 cột hoặc 2 cột mã thì sẽ bị <strong>trùng lặp</strong> → phải gộp thêm cột thời điểm/đợt thành bộ 3 cột <code>(Mã1, Mã2, CộtThờiĐiểm/Đợt)</code>.</li>',
+        '<li>Lưu ý: <strong>không</strong> chọn cột số liệu cuối cùng (như <code>DiemSo</code>, <code>SoLuong</code>, <code>TinhTrang</code>) vào khóa chính!</li>',
+        '</ul>'
+      ].join('');
+    }
+
+    if (lower.includes('toan ven') || lower.includes('trung khoa')) {
+      return [
+        '<strong>2 quy tắc ràng buộc hay ra trong đề Tin 11 (C9 &amp; C10):</strong>',
+        '<ul class="ai-list">',
+        '<li><strong>Trùng khóa chính (C9):</strong> Khi thêm dòng có giá trị khóa chính đã tồn tại → HQTCSDL <strong>báo lỗi và từ chối</strong> thêm bản ghi.</li>',
+        '<li><strong>Toàn vẹn tham chiếu (C10):</strong> Giá trị cột khóa ngoại thêm vào bảng con <strong>bắt buộc phải tồn tại</strong> ở cột khóa chính bảng cha; nếu chưa có → hệ thống <strong>từ chối</strong>.</li>',
+        '</ul>'
+      ].join('');
+    }
+
+    if ((lower.includes('update') && lower.includes('insert')) || lower.includes('khac nhau')) {
+      return [
+        '<strong>Phân biệt nhanh 4 lệnh SQL (Câu 3a–3d):</strong>',
+        '<ul class="ai-list">',
+        '<li><code>CREATE TABLE</code>: tạo khung bảng mới (ban đầu có 0 dòng dữ liệu).</li>',
+        '<li><code>INSERT INTO ... VALUES</code>: thêm <strong>dòng mới</strong> vào bảng.</li>',
+        '<li><code>UPDATE ... SET ... WHERE</code>: <strong>sửa</strong> giá trị trên dòng đã có sẵn.</li>',
+        '<li><code>DELETE FROM ... WHERE</code>: <strong>xóa</strong> dòng đã có sẵn.</li>',
+        '</ul>'
+      ].join('');
+    }
+
+    if (lower.includes('varchar') || lower.includes('int') || lower.includes('kieu du lieu')) {
+      return [
+        '<strong>Phân biệt VARCHAR và INT khi gõ SQL:</strong>',
+        '<ul class="ai-list">',
+        '<li><code>VARCHAR(n)</code>: kiểu chuỗi kí tự tối đa <code>n</code> kí tự (mã, họ tên, tên sản phẩm…). Khi chèn hoặc so sánh <strong>bắt buộc bọc trong nháy đơn</strong>: <code>\'DA03\'</code>.</li>',
+        '<li><code>INT</code>: kiểu số nguyên (số tuần, số trang, đơn giá, số lượng…). Khi chèn hoặc so sánh <strong>viết thẳng số, không nháy đơn</strong>: <code>8</code>, <code>25000</code>.</li>',
+        '</ul>'
+      ].join('');
+    }
+
     if (lower.includes('vai tro') || (lower.includes('khoa chinh') && !lower.includes('khoa ngoai'))) {
       return [
         '<strong>3 vai trò của Khóa chính (Primary Key — 4ES1):</strong>',
@@ -491,7 +735,7 @@
         '<ul class="ai-list">',
         '<li><code>UPDATE TenBang SET Cot = Moi</code> thiếu WHERE → sửa nhầm <strong>tất cả các dòng</strong> trong bảng!</li>',
         '<li><code>DELETE FROM TenBang</code> thiếu WHERE → xóa sạch <strong>toàn bộ dữ liệu</strong> trong bảng!</li>',
-        "<li>Nhớ bọc giá trị mã chữ trong dấu nháy đơn: <code>WHERE Ma = 'MA01';</code></li>",
+        "<li>Nhớ dùng 1 dấu <code>=</code> (không dùng <code>==</code>) và bọc mã chữ trong nháy đơn: <code>WHERE Ma = 'MA01';</code></li>",
         '</ul>'
       ].join('');
     }
@@ -511,11 +755,10 @@
     }
 
     return [
-      'Mình là trợ lí AI soi lỗi SQL &amp; CSDL. Bạn thử một trong các cách sau nhé:',
+      'Bạn có thể hỏi cụ thể hơn hoặc dán thẳng đoạn SQL bị lỗi vào đây để mình phân tích từng dòng nhé! Ví dụ:',
       '<ul class="ai-list">',
-      '<li>Bấm nút <strong>Soi toàn bộ bài làm</strong> hoặc <strong>Soi Câu 3a–3d</strong> ở trên.</li>',
-      '<li>Dán trực tiếp 1 câu SQL bạn đang nghi ngờ sai vào ô chat để mình chỉ ra lỗi cú pháp ngay!</li>',
-      '<li>Hỏi nhanh: <em>"vai trò khóa chính"</em>, <em>"mẹo khóa ngoại"</em>, <em>"lỗi thiếu WHERE"</em>, <em>"tóm tắt 4 lệnh SQL"</em>.</li>',
+      '<li>Dán câu SQL của bạn để soi lỗi chính tả tên cột/bảng, dấu phẩy, nháy đơn, WHERE…</li>',
+      '<li>Hỏi: <em>"DELETE khác DROP thế nào"</em>, <em>"tại sao bảng 3 có 3 cột khóa chính"</em>, <em>"NOT NULL là gì"</em>, <em>"VARCHAR khác INT thế nào"</em>, <em>"vai trò khóa chính"</em>.</li>',
       '</ul>'
     ].join('');
   }
@@ -614,7 +857,10 @@
         } else if (['3a', '3b', '3c', '3d'].includes(cmd)) {
           appendMsg('bot', answerUserMessage('Soi câu ' + cmd, ctx));
         } else if (cmd === 'pkfk') {
-          appendMsg('bot', answerUserMessage('vai trò khóa chính', ctx) + '<hr class="ai-sep">' + answerUserMessage('mẹo khóa ngoại', ctx));
+          appendMsg(
+            'bot',
+            answerUserMessage('vai trò khóa chính', ctx) + '<hr class="ai-sep">' + answerUserMessage('mẹo khóa ngoại', ctx)
+          );
         } else if (cmd === 'syntax') {
           appendMsg('bot', answerUserMessage('tóm tắt 4 lệnh sql', ctx));
         }
@@ -643,7 +889,7 @@
 
     appendMsg(
       'bot',
-      'Chào bạn! Mình là <strong>Trợ lí AI soi lỗi SQL &amp; CSDL</strong>.<br>Hãy dán câu SQL bạn đang nghi sai, hoặc bấm <strong>Soi toàn bộ bài làm</strong> để mình chỉ rõ từng lỗi và cách sửa nhé!'
+      'Chào bạn! Mình là <strong>Trợ lí AI soi lỗi SQL &amp; CSDL</strong>.<br>Hãy dán câu SQL bạn đang nghi sai hoặc đặt câu hỏi (VD: <em>DELETE khác DROP thế nào</em>, <em>tại sao bảng 3 có 3 cột khóa chính</em>) để mình phân tích chi tiết nhé!'
     );
     syncStatus();
   }
