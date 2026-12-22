@@ -337,6 +337,12 @@ code, .mono {
   background: #e8f4f9;
   border-color: #a9d0e2;
   color: var(--blue-badge);
+  justify-content: center;
+}
+
+.monitor-pill.guide-mode .pill-val {
+  font-family: var(--font-ui);
+  white-space: nowrap;
 }
 
 .exam-chip:disabled {
@@ -1280,7 +1286,7 @@ code, .mono {
         </div>
 
         <div class="monitor-pill" id="tab-pill" title="Tối đa 2 lần thoát tab; lần thứ 3 tự động nộp bài">
-          <span class="pill-lbl">Thoát tab</span>
+          <span class="pill-lbl" id="tab-label">Thoát tab</span>
           <strong class="pill-val mono" id="tab-display">0 / 2</strong>
         </div>
       </div>
@@ -2895,18 +2901,21 @@ code, .mono {
     const timerPill = document.getElementById('timer-pill');
     const tabEl = document.getElementById('tab-display');
     const tabPill = document.getElementById('tab-pill');
+    const tabLbl = document.getElementById('tab-label');
 
     timerPill.classList.remove('warn', 'danger', 'guide-mode');
     tabPill.classList.remove('warn', 'danger', 'guide-mode');
 
     if (isGuidedExam()) {
       timerEl.textContent = 'Tự do';
+      if (tabLbl) tabLbl.classList.add('hidden');
       tabEl.textContent = 'Hướng dẫn';
       timerPill.classList.add('guide-mode');
       tabPill.classList.add('guide-mode');
       return;
     }
 
+    if (tabLbl) tabLbl.classList.remove('hidden');
     timerEl.textContent = formatTimer(state.secondsLeft);
     if (state.status === 'running') {
       if (state.secondsLeft <= 120) timerPill.classList.add('danger');

@@ -327,6 +327,12 @@ code, .mono {
   background: #e8f4f9;
   border-color: #a9d0e2;
   color: var(--blue-badge);
+  justify-content: center;
+}
+
+.monitor-pill.guide-mode .pill-val {
+  font-family: var(--font-ui);
+  white-space: nowrap;
 }
 
 .exam-chip:disabled {

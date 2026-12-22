@@ -91,18 +91,21 @@
     const timerPill = document.getElementById('timer-pill');
     const tabEl = document.getElementById('tab-display');
     const tabPill = document.getElementById('tab-pill');
+    const tabLbl = document.getElementById('tab-label');
 
     timerPill.classList.remove('warn', 'danger', 'guide-mode');
     tabPill.classList.remove('warn', 'danger', 'guide-mode');
 
     if (isGuidedExam()) {
       timerEl.textContent = 'Tự do';
+      if (tabLbl) tabLbl.classList.add('hidden');
       tabEl.textContent = 'Hướng dẫn';
       timerPill.classList.add('guide-mode');
       tabPill.classList.add('guide-mode');
       return;
     }
 
+    if (tabLbl) tabLbl.classList.remove('hidden');
     timerEl.textContent = formatTimer(state.secondsLeft);
     if (state.status === 'running') {
       if (state.secondsLeft <= 120) timerPill.classList.add('danger');
