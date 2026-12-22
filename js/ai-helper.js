@@ -523,21 +523,7 @@
   /* ==================== UI MOUNTING ==================== */
   function mountUi() {
     if (typeof document === 'undefined' || !document.body) return;
-    if (document.getElementById('ai-fab')) return;
-
-    const fab = document.createElement('button');
-    fab.id = 'ai-fab';
-    fab.type = 'button';
-    fab.className = 'ai-fab';
-    fab.setAttribute('aria-label', 'Mở Trợ lí AI soi lỗi SQL');
-    fab.innerHTML = `
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/>
-        <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>
-      </svg>
-      <span>AI soi lỗi</span>
-      <span id="ai-fab-badge" class="ai-fab-badge hidden">0</span>
-    `;
+    if (document.getElementById('ai-panel')) return;
 
     const panel = document.createElement('aside');
     panel.id = 'ai-panel';
@@ -573,12 +559,10 @@
       </form>
     `;
 
-    document.body.appendChild(fab);
     document.body.appendChild(panel);
 
     const msgsEl = document.getElementById('ai-messages');
     const inputEl = document.getElementById('ai-input');
-    const badgeEl = document.getElementById('ai-fab-badge');
     const modeEl = document.getElementById('ai-mode-pill');
 
     function getCtx() {
@@ -598,41 +582,25 @@
       if (!ctx) return;
       if (ctx.isGuided) {
         modeEl.textContent = 'Đề 06 Hướng dẫn · Soi chi tiết';
-        badgeEl.classList.add('hidden');
       } else if (ctx.status === 'submitted' && ctx.grading) {
         const wrongCount = ctx.grading.items.filter((it) => !it.pass).length;
         modeEl.textContent =
           wrongCount > 0 ? `Đã nộp · Phát hiện ${wrongCount} lỗi` : 'Đã nộp · Bài làm đạt 2,50/2,50';
-        if (wrongCount > 0) {
-          badgeEl.textContent = String(wrongCount);
-          badgeEl.classList.remove('hidden');
-        } else {
-          badgeEl.classList.add('hidden');
-        }
       } else if (ctx.status === 'running') {
         modeEl.textContent = 'Đang thi 15p · Chỉ gợi ý cú pháp';
-        badgeEl.classList.add('hidden');
       } else {
         modeEl.textContent = 'Sẵn sàng hỗ trợ';
-        badgeEl.classList.add('hidden');
       }
     }
 
     function openPanel() {
       panel.classList.remove('hidden');
-      fab.classList.add('is-open');
       syncStatus();
     }
 
     function closePanel() {
       panel.classList.add('hidden');
-      fab.classList.remove('is-open');
     }
-
-    fab.addEventListener('click', () => {
-      if (panel.classList.contains('hidden')) openPanel();
-      else closePanel();
-    });
 
     document.getElementById('ai-close').addEventListener('click', closePanel);
 

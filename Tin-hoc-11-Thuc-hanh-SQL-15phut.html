@@ -208,7 +208,7 @@ code, .mono {
 .sheet-wrap {
   max-width: 960px;
   margin: 0 auto;
-  padding: 18px 16px 88px;
+  padding: 18px 16px 48px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -900,7 +900,7 @@ code, .mono {
   }
 
   .sheet-wrap {
-    padding: 12px 10px 88px;
+    padding: 12px 10px 44px;
     gap: 14px;
   }
 
@@ -1034,58 +1034,14 @@ code, .mono {
   }
 }
 
-/* ==================== FLOATING AI ERROR HELPER ==================== */
-.ai-fab {
-  position: fixed;
-  right: 18px;
-  bottom: 18px;
-  z-index: 60;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 15px;
-  border-radius: 999px;
-  border: 1px solid #124943;
-  background: var(--teal);
-  color: #ffffff;
-  font-size: 0.88rem;
-  font-weight: 700;
-  cursor: pointer;
-  box-shadow: 0 8px 22px rgba(16, 37, 66, 0.22);
-  transition: transform 0.14s ease, background 0.14s ease;
-}
-
-.ai-fab:hover {
-  background: var(--teal-dark);
-  transform: translateY(-1px);
-}
-
-.ai-fab.is-open {
-  background: var(--sql-bg);
-  border-color: var(--sql-bg);
-}
-
-.ai-fab-badge {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 6px;
-  border-radius: 999px;
-  background: var(--crimson);
-  color: #ffffff;
-  font-size: 0.74rem;
-  font-weight: 700;
-}
-
+/* ==================== AI ERROR HELPER PANEL (OPENED FROM INLINE ERROR) ==================== */
 .ai-panel {
   position: fixed;
   right: 18px;
-  bottom: 72px;
+  bottom: 18px;
   z-index: 65;
   width: min(400px, calc(100vw - 24px));
-  max-height: min(560px, calc(100vh - 104px));
+  max-height: min(560px, calc(100vh - 36px));
   display: flex;
   flex-direction: column;
   background: #ffffff;
@@ -1288,13 +1244,6 @@ code, .mono {
 }
 
 @media (max-width: 760px) {
-  .ai-fab {
-    right: 12px;
-    bottom: 14px;
-    padding: 10px 14px;
-    font-size: 0.85rem;
-  }
-
   .ai-panel {
     left: 8px;
     right: 8px;
@@ -4506,21 +4455,7 @@ code, .mono {
   /* ==================== UI MOUNTING ==================== */
   function mountUi() {
     if (typeof document === 'undefined' || !document.body) return;
-    if (document.getElementById('ai-fab')) return;
-
-    const fab = document.createElement('button');
-    fab.id = 'ai-fab';
-    fab.type = 'button';
-    fab.className = 'ai-fab';
-    fab.setAttribute('aria-label', 'Mở Trợ lí AI soi lỗi SQL');
-    fab.innerHTML = `
-      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/>
-        <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>
-      </svg>
-      <span>AI soi lỗi</span>
-      <span id="ai-fab-badge" class="ai-fab-badge hidden">0</span>
-    `;
+    if (document.getElementById('ai-panel')) return;
 
     const panel = document.createElement('aside');
     panel.id = 'ai-panel';
@@ -4556,12 +4491,10 @@ code, .mono {
       </form>
     `;
 
-    document.body.appendChild(fab);
     document.body.appendChild(panel);
 
     const msgsEl = document.getElementById('ai-messages');
     const inputEl = document.getElementById('ai-input');
-    const badgeEl = document.getElementById('ai-fab-badge');
     const modeEl = document.getElementById('ai-mode-pill');
 
     function getCtx() {
@@ -4581,41 +4514,25 @@ code, .mono {
       if (!ctx) return;
       if (ctx.isGuided) {
         modeEl.textContent = 'Đề 06 Hướng dẫn · Soi chi tiết';
-        badgeEl.classList.add('hidden');
       } else if (ctx.status === 'submitted' && ctx.grading) {
         const wrongCount = ctx.grading.items.filter((it) => !it.pass).length;
         modeEl.textContent =
           wrongCount > 0 ? `Đã nộp · Phát hiện ${wrongCount} lỗi` : 'Đã nộp · Bài làm đạt 2,50/2,50';
-        if (wrongCount > 0) {
-          badgeEl.textContent = String(wrongCount);
-          badgeEl.classList.remove('hidden');
-        } else {
-          badgeEl.classList.add('hidden');
-        }
       } else if (ctx.status === 'running') {
         modeEl.textContent = 'Đang thi 15p · Chỉ gợi ý cú pháp';
-        badgeEl.classList.add('hidden');
       } else {
         modeEl.textContent = 'Sẵn sàng hỗ trợ';
-        badgeEl.classList.add('hidden');
       }
     }
 
     function openPanel() {
       panel.classList.remove('hidden');
-      fab.classList.add('is-open');
       syncStatus();
     }
 
     function closePanel() {
       panel.classList.add('hidden');
-      fab.classList.remove('is-open');
     }
-
-    fab.addEventListener('click', () => {
-      if (panel.classList.contains('hidden')) openPanel();
-      else closePanel();
-    });
 
     document.getElementById('ai-close').addEventListener('click', closePanel);
 
