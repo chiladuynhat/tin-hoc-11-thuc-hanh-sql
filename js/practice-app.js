@@ -363,21 +363,50 @@
     const q2bPass = expectedSigs.includes(bSig);
     const q2cPass = expectedSigs.includes(cSig) && cSig !== bSig;
 
+    // Add exact per-part error breakdown helper for inline AI hints in Câu 2b/2c
+    function explainFkMismatch(chosen, expectedLinks, otherChosen, otherPassed) {
+      if (!chosen.col && !chosen.table && !chosen.refCol) {
+        return `Chưa chọn đủ 3 ô. Bạn cần chọn cột khóa ngoại ở ${ex.q2.childTable}, bảng gốc tương ứng và cột khóa chính của bảng gốc đó.`;
+      }
+      if (!chosen.col || !chosen.table || !chosen.refCol) {
+        const missing = [];
+        if (!chosen.col) missing.push(`Trường ở ${ex.q2.childTable}`);
+        if (!chosen.table) missing.push('Bảng tham chiếu');
+        if (!chosen.refCol) missing.push('Trường tham chiếu');
+        return `Còn thiếu ô: ${missing.join(', ')}.`;
+      }
+      const chosenSig = `${chosen.col}|${chosen.table}|${chosen.refCol}`;
+      const otherSig = `${otherChosen.col}|${otherChosen.table}|${otherChosen.refCol}`;
+      if (otherPassed && chosenSig === otherSig) {
+        return `Bị trùng với liên kết ở ý kia! Hãy chọn cặp khóa ngoại còn lại của bảng ${ex.q2.childTable}.`;
+      }
+      const matchByCol = expectedLinks.find((l) => l.childCol === chosen.col);
+      if (!matchByCol) {
+        return `Cột "${chosen.col}" không phải là khóa ngoại của bảng ${ex.q2.childTable} (chỉ chọn 1 trong 2 cột mã: ${expectedLinks.map((l) => l.childCol).join(' hoặc ')}).`;
+      }
+      if (chosen.table !== matchByCol.refTable) {
+        return `Đúng cột "${chosen.col}" nhưng sai bảng tham chiếu: "${chosen.col}" thuộc bảng "${matchByCol.refTable}", không phải "${chosen.table}".`;
+      }
+      if (chosen.refCol !== matchByCol.refCol) {
+        return `Đúng cột và đúng bảng nhưng sai trường khóa chính: phải tham chiếu tới "${matchByCol.refTable}.${matchByCol.refCol}".`;
+      }
+      return 'Liên kết tham chiếu chưa khớp.';
+    }
+
+    const q2bExplain = !q2bPass ? explainFkMismatch(a.q2b, ex.q2.expectedLinks, a.q2c, false) : '';
+    const q2cExplain = !q2cPass ? explainFkMismatch(a.q2c, ex.q2.expectedLinks, a.q2b, q2bPass) : '';
+
     items.push({
       label: 'Câu 2b — Liên kết tham chiếu thứ nhất',
       pass: q2bPass,
       points: q2bPass ? 0.25 : 0,
-      detail: q2bPass ? 'Đúng' : `Chưa đúng (Ví dụ: ${ex.q2.childTable}.${ex.q2.expectedLinks[0].childCol} → ${ex.q2.expectedLinks[0].refTable}.${ex.q2.expectedLinks[0].refCol})`
+      detail: q2bPass ? 'Đúng' : q2bExplain
     });
     items.push({
       label: 'Câu 2c — Liên kết tham chiếu thứ hai',
       pass: q2cPass,
       points: q2cPass ? 0.25 : 0,
-      detail: q2cPass
-        ? 'Đúng'
-        : cSig === bSig && q2bPass
-        ? 'Trùng với liên kết thứ nhất — cần chọn khóa ngoại còn lại!'
-        : `Chưa đúng (Ví dụ: ${ex.q2.childTable}.${ex.q2.expectedLinks[1].childCol} → ${ex.q2.expectedLinks[1].refTable}.${ex.q2.expectedLinks[1].refCol})`
+      detail: q2cPass ? 'Đúng' : q2cExplain
     });
 
     // Câu 3 (4 ý × 0,25 = 1,00)
@@ -408,6 +437,8 @@
       q2aPass,
       q2bPass,
       q2cPass,
+      q2bExplain,
+      q2cExplain,
       q3Results: { a: r3a, b: r3b, c: r3c, d: r3d },
       items
     };
@@ -755,6 +786,17 @@
             </div>
           </div>
           <div class="${previewCls}" id="preview-${partKey}">${esc(renderFkPreviewText(q2.childTable, obj))}</div>
+          ${
+            g
+              ? `<div class="inline-feedback ${passState ? 'ok' : 'err'}">${
+                  passState
+                    ? '✓ Liên kết tham chiếu đúng (+0,25đ).'
+                    : `<div class="inline-ai-head"><span class="inline-ai-badge">AI soi lỗi</span><strong>✕ Sai liên kết tham chiếu</strong></div><div class="inline-ai-text">${esc(
+                        partKey === 'q2b' ? g.q2bExplain : g.q2cExplain
+                      )}</div>`
+                }</div>`
+              : ''
+          }
         </div>
       `;
     }
@@ -885,10 +927,33 @@
             ${guideTools}
             ${
               shownRes
-                ? `<div class="inline-feedback ${shownRes.pass ? 'ok' : 'err'}">
-                    <strong>${shownRes.pass ? '✓ Đúng (+0,25đ):' : '✕ Chưa đạt:'}</strong> ${esc(shownRes.msg)}
-                    ${!shownRes.pass ? `<pre><code>${esc(q3.solutions[k])}</code></pre>` : ''}
-                  </div>`
+                ? (() => {
+                    if (shownRes.pass) {
+                      return `<div class="inline-feedback ok"><strong>✓ Đúng (+0,25đ):</strong> ${esc(shownRes.msg)}</div>`;
+                    }
+                    const aiDiag =
+                      typeof window !== 'undefined' && window.SqlAiCoach && window.SqlAiCoach.diagnoseSqlStatement
+                        ? window.SqlAiCoach.diagnoseSqlStatement(k, a[k], q3, true)
+                        : null;
+                    const aiIssuesHtml =
+                      aiDiag && aiDiag.issues && aiDiag.issues.length
+                        ? `<ul class="inline-ai-list">${aiDiag.issues
+                            .map((msg) => `<li>${esc(msg)}</li>`)
+                            .join('')}</ul>`
+                        : `<div>${esc(shownRes.msg)}</div>`;
+                    return `<div class="inline-feedback err">
+                      <div class="inline-ai-head">
+                        <div class="inline-ai-title-wrap">
+                          <span class="inline-ai-badge">AI chỉ lỗi</span>
+                          <strong>✕ Chưa đạt:</strong> <span>${esc(shownRes.msg)}</span>
+                        </div>
+                        <button type="button" class="inline-ai-ask" data-ask-ai="3${k}">Hỏi AI thêm</button>
+                      </div>
+                      ${aiIssuesHtml}
+                      <div class="inline-sol-label">Câu mẫu sửa lại đúng:</div>
+                      <pre><code>${esc(q3.solutions[k])}</code></pre>
+                    </div>`;
+                  })()
                 : ''
             }
           </div>
@@ -940,6 +1005,14 @@
         const graders = { a: gradeSqlPartA, b: gradeSqlPartB, c: gradeSqlPartC, d: gradeSqlPartD };
         state.guideLiveChecks[k] = graders[k](q3, state.answers.q3[k]);
         renderQ3();
+      });
+    });
+
+    sec.querySelectorAll('button[data-ask-ai]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (typeof window !== 'undefined' && window.SqlAiCoach && window.SqlAiCoach.openWithQuery) {
+          window.SqlAiCoach.openWithQuery('Soi câu ' + btn.dataset.askAi);
+        }
       });
     });
   }

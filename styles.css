@@ -695,6 +695,72 @@ code, .mono {
 .inline-feedback.err {
   background: var(--crimson-soft);
   color: #8f1626;
+  border: 1px solid #f0b8c1;
+}
+
+.inline-ai-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.inline-ai-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.inline-ai-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--sql-bg);
+  color: #ffffff;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.inline-ai-ask {
+  border: 1px solid #d98d99;
+  background: #ffffff;
+  color: #8f1626;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.inline-ai-ask:hover {
+  background: #fff5f6;
+  border-color: var(--crimson);
+}
+
+.inline-ai-list {
+  margin: 7px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: #6b111e;
+}
+
+.inline-ai-text {
+  margin-top: 5px;
+  color: #6b111e;
+}
+
+.inline-sol-label {
+  margin-top: 8px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #6b111e;
 }
 
 .inline-feedback pre {

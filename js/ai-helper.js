@@ -198,10 +198,19 @@
     const title = labelMap[kind] || 'Câu lệnh SQL';
 
     if (!sql) {
+      const startHints = {
+        a: `Bắt đầu gõ từ khóa CREATE TABLE ${q3 ? q3.tableName : '<TenBang>'} ( rồi liệt kê các cột, khóa chính PRIMARY KEY và ràng buộc NOT NULL.`,
+        b: `Bắt đầu gõ INSERT INTO ${q3 ? q3.tableName : '<TenBang>'} (...) VALUES (...); — nhớ bọc chữ trong nháy đơn '...', số viết thẳng.`,
+        c: `Bắt đầu gõ UPDATE ${q3 ? q3.tableName : '<TenBang>'} SET <Cot> = <GiaTriMoi> WHERE <DieuKien>; — đừng quên WHERE.`,
+        d: `Bắt đầu gõ DELETE FROM ${q3 ? q3.tableName : '<TenBang>'} WHERE <DieuKien>; — đừng viết DELETE TABLE và đừng quên WHERE.`
+      };
       return {
         ok: false,
         title,
-        issues: ['Ô này đang để trống — chưa có câu lệnh SQL để kiểm tra.'],
+        issues: [
+          'Ô này đang để trống — chưa có câu lệnh SQL để chấm.',
+          startHints[kind] || 'Hãy nhập câu lệnh SQL cần kiểm tra.'
+        ],
         solution: revealSolution && q3 && q3.solutions ? q3.solutions[kind] : null
       };
     }
@@ -655,6 +664,14 @@
     });
 
     global.addEventListener('practice:updated', syncStatus);
+
+    global.SqlAiCoach.openWithQuery = (queryText) => {
+      openPanel();
+      if (queryText) {
+        appendMsg('user', esc(queryText));
+        appendMsg('bot', answerUserMessage(queryText, getCtx()));
+      }
+    };
 
     appendMsg(
       'bot',
