@@ -139,15 +139,15 @@
 
     if (state.tabSwitches === 1) {
       showTabWarning(
-        `Cảnh báo lần 1/${MAX_TAB_SWITCHES} (${stamp}): Em vừa rời khỏi trang làm bài. Chỉ được phép thoát tab tối đa ${MAX_TAB_SWITCHES} lần!`
+        `Cảnh báo: Bạn vừa rời khỏi trang làm bài (lần 1/${MAX_TAB_SWITCHES} · ${stamp}). Tối đa chỉ được thoát tab ${MAX_TAB_SWITCHES} lần!`
       );
     } else if (state.tabSwitches === MAX_TAB_SWITCHES) {
       showTabWarning(
-        `Cảnh báo cuối (${MAX_TAB_SWITCHES}/${MAX_TAB_SWITCHES} — ${stamp}): Em đã dùng hết số lần thoát tab cho phép. Rời khỏi trang thêm 1 lần nữa hệ thống sẽ TỰ ĐỘNG NỘP BÀI!`
+        `Cảnh báo lần cuối: Bạn đã thoát tab ${MAX_TAB_SWITCHES}/${MAX_TAB_SWITCHES} lần (${stamp}). Rời trang thêm 1 lần nữa hệ thống sẽ tự động nộp bài!`
       );
     } else if (state.tabSwitches > MAX_TAB_SWITCHES) {
       showTabWarning(
-        `Vi phạm quy chế (${state.tabSwitches}/${MAX_TAB_SWITCHES} — ${stamp}): Đã vượt quá số lần thoát tab tối đa. Hệ thống tự động khóa và nộp bài!`
+        `Cảnh báo: Bạn đã vượt quá số lần thoát tab tối đa (${state.tabSwitches}/${MAX_TAB_SWITCHES} · ${stamp}). Hệ thống đã tự động khóa và nộp bài!`
       );
       submitExam(`Tự động nộp bài do vượt quá giới hạn thoát tab (${state.tabSwitches}/${MAX_TAB_SWITCHES} lần)`);
     }
