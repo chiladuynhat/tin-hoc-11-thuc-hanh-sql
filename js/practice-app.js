@@ -515,57 +515,6 @@
     renderAll();
   }
 
-  function downloadReport() {
-    if (state.status !== 'submitted' || !state.grading) return;
-    const ex = getExam();
-    const g = state.grading;
-    const name = document.getElementById('student-name').value.trim() || '(Chưa nhập họ tên)';
-    const cls = document.getElementById('student-class').value.trim() || '(Chưa nhập lớp)';
-    const elapsed = DURATION_SECONDS - state.secondsLeft;
-
-    const lines = [
-      'BIÊN BẢN BÀI KIỂM TRA THỰC HÀNH TIN HỌC 11 (B13 & B14)',
-      '======================================================',
-      `Họ và tên       : ${name}`,
-      `Lớp             : ${cls}`,
-      `Đề thực hành    : ${ex.code} — ${ex.title}`,
-      `Bắt đầu / Nộp   : ${state.startedAt || '--'} -> ${state.submittedAt || '--'} (Thời gian làm: ${formatTimer(elapsed)})`,
-      `Trạng thái nộp  : ${state.submitReason}`,
-      `Số lần thoát tab: ${state.tabSwitches} / ${MAX_TAB_SWITCHES} (tối đa)`,
-      ...(state.tabEvents.length
-        ? state.tabEvents.map((ev) => `  - Lần ${ev.count} lúc ${ev.time} (${ev.trigger})`)
-        : ['  - Không vi phạm thoát tab']),
-      '',
-      `TỔNG ĐIỂM       : ${formatScore(g.total)} / ${formatScore(g.maxTotal)} điểm`,
-      '',
-      'CHI TIẾT CHẤM ĐIỂM:',
-      ...g.items.map(
-        (it) => `[${it.pass ? 'ĐÚNG +0,25đ' : 'SAI  +0,00đ'}] ${it.label} — ${it.detail}`
-      ),
-      '',
-      'BÀI LÀM CÂU 3 (SQL TỰ GÕ):',
-      '--- 3a (CREATE TABLE) ---',
-      state.answers.q3.a || '(Trống)',
-      '--- 3b (INSERT INTO) ---',
-      state.answers.q3.b || '(Trống)',
-      '--- 3c (UPDATE) ---',
-      state.answers.q3.c || '(Trống)',
-      '--- 3d (DELETE FROM) ---',
-      state.answers.q3.d || '(Trống)'
-    ];
-
-    const blob = new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const safeName = stripDiacriticsLower(name).replace(/[^a-z0-9]+/g, '_') || 'hocsinh';
-    a.href = url;
-    a.download = `BienBan_TH_SQL_${ex.id}_${safeName}.txt`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  }
-
   /* ==================== RENDERING ==================== */
   function renderExamSelector() {
     const wrap = document.getElementById('exam-selector');
@@ -607,7 +556,6 @@
     }
 
     document.getElementById('btn-submit').disabled = state.status !== 'running';
-    document.getElementById('btn-download').disabled = state.status !== 'submitted';
   }
 
   function renderProblemStatement() {
@@ -1088,7 +1036,6 @@
       submitExam('Nộp bài ôn tập.');
     });
     document.getElementById('btn-retry').addEventListener('click', () => resetExam(state.examId));
-    document.getElementById('btn-download').addEventListener('click', downloadReport);
     document.getElementById('btn-dismiss-warning').addEventListener('click', hideTabWarning);
 
     document.getElementById('btn-random').addEventListener('click', () => {

@@ -243,6 +243,11 @@
   }
 
   function inferKindFromSql(sql) {
+    const lower = stripDiacriticsLower(sql);
+    // Nếu là câu hỏi tiếng Việt (VD: "DELETE khác DROP thế nào?", "UPDATE là gì?") thì KHÔNG coi là dán lệnh SQL
+    if (/[?]|khac|la gi|the nao|dung sao|nghia la|phan biet|tai sao|vi sao/.test(lower)) {
+      return null;
+    }
     const s = sql.trim().toUpperCase();
     if (/^(CREATE|CREAT)\s+TAB/i.test(s)) return 'a';
     if (/^INSERT\b/.test(s)) return 'b';
