@@ -1,0 +1,4527 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiểm tra Thực hành CSDL &amp; SQL — Tin học 11 (15 phút)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+/* Giao diện Kiểm tra Thực hành CSDL & SQL (15 phút)
+ * Lấy cảm hứng từ đề kiểm tra phòng máy: nền giấy học thuật sáng sạch,
+ * nhãn câu hỏi xanh lục đậm, điểm số cam đất, ô tự gõ SQL xanh than chữ sáng.
+ */
+
+:root {
+  --bg: #eef2f5;
+  --sheet: #ffffff;
+  --sheet-tint: #f7f9fb;
+  --ink: #1b2733;
+  --muted: #526375;
+  --border: #cfd8e1;
+  --border-dark: #9fb0c2;
+  --teal: #175c55;
+  --teal-dark: #10453f;
+  --teal-soft: #e6f2f0;
+  --blue-badge: #176987;
+  --orange: #c95b1e;
+  --orange-soft: #fff2eb;
+  --crimson: #c2273b;
+  --crimson-soft: #fdecef;
+  --emerald: #0e7a56;
+  --emerald-soft: #e6f6ef;
+  --sql-bg: #102542;
+  --sql-bg-focus: #0b1c33;
+  --sql-fg: #f4f7fb;
+  --sql-caret: #fbbf24;
+  --radius: 8px;
+  --font-ui: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', Consolas, 'Courier New', monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 15px;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background: var(--bg);
+  line-height: 1.55;
+  overflow-x: clip;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p {
+  margin: 0;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+}
+
+code, .mono {
+  font-family: var(--font-mono);
+}
+
+:focus-visible {
+  outline: 2px solid var(--teal);
+  outline-offset: 2px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.small {
+  font-size: 0.87rem;
+}
+
+/* ==================== TOP MONITOR BAR ==================== */
+.exam-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  background: #ffffff;
+  border-bottom: 1px solid var(--border);
+}
+
+.topbar-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.badge-teal {
+  background: var(--teal);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 5px;
+}
+
+.brand-title {
+  font-weight: 700;
+  font-size: 0.96rem;
+}
+
+.monitor-cluster {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.monitor-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--sheet-tint);
+  font-size: 0.86rem;
+}
+
+.monitor-pill .pill-lbl {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.monitor-pill .pill-val {
+  font-size: 0.98rem;
+  font-weight: 700;
+}
+
+.monitor-pill.warn {
+  background: var(--orange-soft);
+  border-color: #f3b58e;
+  color: var(--orange);
+}
+
+.monitor-pill.danger {
+  background: var(--crimson-soft);
+  border-color: #ef9aa6;
+  color: var(--crimson);
+}
+
+/* ==================== WARNING BAR ==================== */
+.warning-bar {
+  background: var(--crimson);
+  color: #ffffff;
+  border-top: 1px solid #991b2c;
+}
+
+.warning-inner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 10px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.btn-dismiss {
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  padding: 4px 12px;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 0.83rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.btn-dismiss:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+/* ==================== MAIN SHEET ==================== */
+.sheet-wrap {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 18px 16px 88px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sheet-card {
+  background: var(--sheet);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px 24px;
+}
+
+.setup-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.setup-head h1 {
+  font-size: 1.2rem;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.exam-switcher {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.exam-chip {
+  border: 1px solid var(--border-dark);
+  background: var(--sheet);
+  padding: 5px 11px;
+  border-radius: 6px;
+  font-size: 0.83rem;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--ink);
+}
+
+.exam-chip:hover {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+}
+
+.exam-chip.active {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #ffffff;
+}
+
+.exam-chip.guide-chip {
+  border-color: #c95b1e;
+  color: #a94a15;
+  background: var(--orange-soft);
+}
+
+.exam-chip.guide-chip.active {
+  background: var(--orange);
+  border-color: var(--orange);
+  color: #ffffff;
+}
+
+/* ==================== GUIDED WALKTHROUGH BOXES (ĐỀ 06) ==================== */
+.guide-box {
+  margin: 12px 0 14px;
+  padding: 12px 15px;
+  border-radius: 7px;
+  border: 1px solid #bcd8e4;
+  border-left: 4px solid var(--blue-badge);
+  background: #f2f8fb;
+  font-size: 0.87rem;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.guide-box-title {
+  font-weight: 700;
+  color: var(--blue-badge);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.guide-steps {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.guide-formula {
+  margin: 8px 0;
+  padding: 9px 12px;
+  border-radius: 5px;
+  background: #172a46;
+  color: #e9f2ff;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+
+.guide-sql-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 7px;
+}
+
+.btn-mini {
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  border-radius: 5px;
+}
+
+.monitor-pill.guide-mode {
+  background: #e8f4f9;
+  border-color: #a9d0e2;
+  color: var(--blue-badge);
+}
+
+.exam-chip:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.student-grid {
+  display: grid;
+  grid-template-columns: 1.3fr 0.7fr auto;
+  gap: 12px;
+  align-items: end;
+}
+
+.field-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.field-group input {
+  padding: 8px 11px;
+  border: 1px solid var(--border-dark);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--ink);
+  font-weight: 500;
+}
+
+.field-group input:disabled {
+  background: var(--sheet-tint);
+  color: var(--muted);
+}
+
+.setup-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+/* ==================== BUTTONS ==================== */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 15px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, opacity 0.14s ease;
+}
+
+.btn:disabled {
+  opacity: 0.48;
+  cursor: not-allowed;
+}
+
+.btn-dark {
+  background: var(--teal);
+  color: #ffffff;
+}
+
+.btn-dark:hover:not(:disabled) {
+  background: var(--teal-dark);
+}
+
+.btn-submit {
+  background: var(--orange);
+  color: #ffffff;
+}
+
+.btn-submit:hover:not(:disabled) {
+  background: #a94a15;
+}
+
+.btn-outline {
+  background: #ffffff;
+  border-color: var(--border-dark);
+  color: var(--ink);
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: var(--sheet-tint);
+}
+
+/* ==================== PAPER SECTIONS ==================== */
+.paper-card.locked-overlay {
+  position: relative;
+}
+
+.paper-lock-note {
+  background: var(--teal-soft);
+  border: 1px solid #b5dcd6;
+  color: var(--teal-dark);
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 0.89rem;
+  margin-bottom: 16px;
+}
+
+.paper-section {
+  padding-bottom: 22px;
+  margin-bottom: 22px;
+  border-bottom: 1px solid var(--border);
+}
+
+.paper-section:last-of-type {
+  border-bottom: 0;
+  margin-bottom: 12px;
+}
+
+.sec-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sec-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.q-badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 5px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #ffffff;
+  background: var(--teal);
+}
+
+.q-badge.q-badge-sql {
+  background: var(--blue-badge);
+}
+
+.sec-title {
+  font-size: 1.04rem;
+  font-weight: 700;
+}
+
+.sec-points {
+  font-weight: 700;
+  font-size: 0.92rem;
+  color: var(--orange);
+  white-space: nowrap;
+}
+
+/* Đề bài: danh sách bảng & bảng dữ liệu */
+.schema-bullets {
+  margin: 12px 0 16px;
+  padding: 10px 14px;
+  border-left: 3px solid var(--teal);
+  background: var(--sheet-tint);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.tbl-caption {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--orange);
+  margin: 14px 0 6px;
+}
+
+.tbl-scroll {
+  overflow-x: auto;
+}
+
+.exam-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  background: #ffffff;
+}
+
+.exam-table th,
+.exam-table td {
+  border: 1px solid var(--border-dark);
+  padding: 8px 11px;
+  text-align: left;
+  min-width: 110px;
+}
+
+.exam-table th {
+  background: #edf3f6;
+  font-weight: 700;
+}
+
+.exam-table td.blank-cell {
+  height: 30px;
+  background: #fcfdfe;
+}
+
+/* ==================== CÂU 1 & CÂU 2 DROPDOWNS ==================== */
+.q1-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.q-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.q-field-label {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.exam-select {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--border-dark);
+  border-radius: 6px;
+  background: #ffffff;
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.exam-select:disabled {
+  background: #f1f5f9;
+  color: #5b6d80;
+}
+
+.exam-select.correct {
+  border-color: var(--emerald);
+  background: var(--emerald-soft);
+}
+
+.exam-select.wrong {
+  border-color: var(--crimson);
+  background: var(--crimson-soft);
+}
+
+.q2-block {
+  margin-bottom: 16px;
+}
+
+.q2-block:last-child {
+  margin-bottom: 0;
+}
+
+.q2-sub-hint {
+  font-size: 0.84rem;
+  color: var(--muted);
+  margin: 3px 0 8px;
+}
+
+.fk-triple-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.fk-preview-line {
+  margin-top: 9px;
+  padding: 6px 12px;
+  border-left: 3px solid var(--orange);
+  background: #fbfcfd;
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.fk-preview-line.is-ok {
+  border-left-color: var(--emerald);
+  background: var(--emerald-soft);
+  color: #0b5a40;
+}
+
+.fk-preview-line.is-err {
+  border-left-color: var(--crimson);
+  background: var(--crimson-soft);
+  color: #8f1626;
+}
+
+/* ==================== CÂU 3: SQL INPUTS ==================== */
+.sql-item {
+  margin-bottom: 16px;
+}
+
+.sql-item:last-child {
+  margin-bottom: 0;
+}
+
+.sql-prompt {
+  font-size: 0.91rem;
+  font-weight: 700;
+  margin-bottom: 7px;
+  color: var(--ink);
+}
+
+.sql-textarea {
+  width: 100%;
+  min-height: 116px;
+  padding: 12px 14px;
+  border-radius: 6px;
+  border: 2px solid #223b5e;
+  background: var(--sql-bg);
+  color: var(--sql-fg);
+  caret-color: var(--sql-caret);
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  resize: vertical;
+  tab-size: 2;
+}
+
+.sql-textarea::placeholder {
+  color: #8aa2bf;
+}
+
+.sql-textarea:focus {
+  background: var(--sql-bg-focus);
+  border-color: #3b82f6;
+  outline: none;
+}
+
+.sql-textarea:disabled {
+  opacity: 0.85;
+  cursor: not-allowed;
+}
+
+.sql-textarea.correct {
+  border-color: var(--emerald);
+}
+
+.sql-textarea.wrong {
+  border-color: var(--crimson);
+}
+
+.inline-feedback {
+  margin-top: 6px;
+  padding: 7px 11px;
+  border-radius: 5px;
+  font-size: 0.84rem;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.inline-feedback.ok {
+  background: var(--emerald-soft);
+  color: #0b5a40;
+}
+
+.inline-feedback.err {
+  background: var(--crimson-soft);
+  color: #8f1626;
+}
+
+.inline-feedback pre {
+  margin: 6px 0 0;
+  background: var(--sql-bg);
+  color: var(--sql-fg);
+  padding: 8px 10px;
+  border-radius: 4px;
+  overflow-x: auto;
+  font-size: 0.82rem;
+}
+
+/* ==================== FOOTER ACTIONS & RESULT ==================== */
+.paper-footer-actions {
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.action-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.result-summary {
+  margin-top: 16px;
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  border: 1px solid #f0c2a8;
+  background: var(--orange-soft);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.score-main {
+  font-size: 1.55rem;
+  font-weight: 700;
+  color: var(--orange);
+}
+
+.result-meta {
+  font-size: 0.88rem;
+  color: var(--ink);
+  text-align: right;
+}
+
+.result-detail {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--border-dark);
+}
+
+.result-detail h3 {
+  font-size: 0.96rem;
+  margin-bottom: 10px;
+}
+
+.detail-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.86rem;
+}
+
+.detail-list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 10px;
+  border-radius: 5px;
+  background: var(--sheet-tint);
+  border-left: 3px solid var(--border-dark);
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.detail-list li.ok {
+  background: var(--emerald-soft);
+  border-left-color: var(--emerald);
+}
+
+.detail-list li.err {
+  background: var(--crimson-soft);
+  border-left-color: var(--crimson);
+}
+
+/* ==================== RESPONSIVE ==================== */
+@media (max-width: 760px) {
+  .topbar-inner {
+    padding: 8px 12px;
+    gap: 8px;
+  }
+
+  .topbar-brand {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .brand-title {
+    font-size: 0.85rem;
+  }
+
+  .monitor-cluster {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  .monitor-pill {
+    justify-content: space-between;
+    padding: 6px 10px;
+  }
+
+  .warning-inner {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+    padding: 10px 12px;
+    font-size: 0.85rem;
+  }
+
+  .sheet-wrap {
+    padding: 12px 10px 88px;
+    gap: 14px;
+  }
+
+  .sheet-card {
+    padding: 16px 14px;
+  }
+
+  .setup-head h1 {
+    font-size: 1.08rem;
+    line-height: 1.35;
+  }
+
+  .exam-switcher {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .exam-chip {
+    min-height: 42px;
+    padding: 8px 10px;
+    text-align: center;
+    font-size: 0.84rem;
+  }
+
+  .student-grid,
+  .q1-grid,
+  .fk-triple-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .field-group input,
+  .exam-select {
+    font-size: 16px;
+    min-height: 44px;
+    padding: 10px 12px;
+  }
+
+  .setup-actions,
+  .action-buttons,
+  .guide-sql-tools {
+    flex-direction: column;
+    width: 100%;
+    gap: 9px;
+  }
+
+  .setup-actions .btn,
+  .action-buttons .btn,
+  .guide-sql-tools .btn {
+    width: 100%;
+    min-height: 44px;
+    padding: 11px 14px;
+  }
+
+  .paper-section {
+    padding-bottom: 20px;
+    margin-bottom: 20px;
+  }
+
+  .sec-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 6px 10px;
+  }
+
+  .q2-block,
+  .sql-item {
+    margin-bottom: 20px;
+  }
+
+  .tbl-scroll {
+    -webkit-overflow-scrolling: touch;
+    margin: 0 -2px;
+  }
+
+  .exam-table th,
+  .exam-table td {
+    min-width: 0;
+    padding: 7px 8px;
+    font-size: 0.82rem;
+    word-break: break-word;
+  }
+
+  .guide-box {
+    padding: 12px;
+    font-size: 0.85rem;
+  }
+
+  .guide-formula {
+    font-size: 0.78rem;
+    padding: 9px 10px;
+  }
+
+  .sql-textarea {
+    font-size: 14px;
+    padding: 11px 12px;
+    min-height: 120px;
+  }
+
+  .result-summary {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .result-meta {
+    text-align: left;
+  }
+
+  .detail-list li {
+    flex-direction: column;
+    gap: 4px;
+  }
+}
+
+@media (max-width: 560px) {
+  .topbar-brand {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 6px;
+  }
+
+  .sec-title {
+    font-size: 0.98rem;
+  }
+
+  .score-main {
+    font-size: 1.38rem;
+  }
+}
+
+/* ==================== FLOATING AI ERROR HELPER ==================== */
+.ai-fab {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border-radius: 999px;
+  border: 1px solid #124943;
+  background: var(--teal);
+  color: #ffffff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 22px rgba(16, 37, 66, 0.22);
+  transition: transform 0.14s ease, background 0.14s ease;
+}
+
+.ai-fab:hover {
+  background: var(--teal-dark);
+  transform: translateY(-1px);
+}
+
+.ai-fab.is-open {
+  background: var(--sql-bg);
+  border-color: var(--sql-bg);
+}
+
+.ai-fab-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--crimson);
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.ai-panel {
+  position: fixed;
+  right: 18px;
+  bottom: 72px;
+  z-index: 65;
+  width: min(400px, calc(100vw - 24px));
+  max-height: min(560px, calc(100vh - 104px));
+  display: flex;
+  flex-direction: column;
+  background: #ffffff;
+  border: 1px solid var(--border-dark);
+  border-radius: 12px;
+  box-shadow: 0 14px 36px rgba(16, 37, 66, 0.24);
+  overflow: hidden;
+}
+
+.ai-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 11px 14px;
+  background: var(--sql-bg);
+  color: #ffffff;
+}
+
+.ai-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+
+.ai-mode {
+  font-size: 0.75rem;
+  color: #b7cde8;
+  margin-top: 1px;
+}
+
+.ai-close {
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  width: 30px;
+  height: 30px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.92rem;
+  flex-shrink: 0;
+}
+
+.ai-close:hover {
+  background: rgba(255, 255, 255, 0.26);
+}
+
+.ai-quick-bar {
+  display: flex;
+  gap: 6px;
+  padding: 8px 10px;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--border);
+  background: var(--sheet-tint);
+  -webkit-overflow-scrolling: touch;
+}
+
+.ai-chip {
+  border: 1px solid var(--border-dark);
+  background: #ffffff;
+  color: var(--ink);
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ai-chip:hover {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  color: var(--teal-dark);
+}
+
+.ai-messages {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: #f9fbfd;
+}
+
+.ai-msg {
+  max-width: 92%;
+  padding: 9px 12px;
+  border-radius: 9px;
+  font-size: 0.85rem;
+  line-height: 1.48;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.ai-msg-user {
+  align-self: flex-end;
+  background: var(--teal);
+  color: #ffffff;
+  border-bottom-right-radius: 3px;
+}
+
+.ai-msg-bot {
+  align-self: flex-start;
+  background: #ffffff;
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-bottom-left-radius: 3px;
+}
+
+.ai-list {
+  margin: 5px 0 0;
+  padding-left: 17px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ai-sol-label {
+  margin-top: 7px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--teal-dark);
+}
+
+.ai-msg pre {
+  margin: 5px 0 0;
+  padding: 8px 10px;
+  border-radius: 5px;
+  background: var(--sql-bg);
+  color: var(--sql-fg);
+  font-family: var(--font-mono);
+  font-size: 0.77rem;
+  overflow-x: auto;
+  line-height: 1.45;
+}
+
+.ai-msg code {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  background: #edf2f7;
+  padding: 1px 4px;
+  border-radius: 3px;
+}
+
+.ai-msg pre code {
+  background: transparent;
+  padding: 0;
+}
+
+.ai-sep {
+  border: 0;
+  border-top: 1px dashed var(--border-dark);
+  margin: 8px 0;
+}
+
+.ai-note {
+  margin-bottom: 6px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: var(--orange-soft);
+  color: #9a3f10;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.ai-form {
+  display: flex;
+  gap: 8px;
+  padding: 9px 10px;
+  border-top: 1px solid var(--border);
+  background: #ffffff;
+}
+
+.ai-input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 11px;
+  border: 1px solid var(--border-dark);
+  border-radius: 6px;
+  font-size: 0.88rem;
+}
+
+.ai-send {
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--teal);
+  color: #ffffff;
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.ai-send:hover {
+  background: var(--teal-dark);
+}
+
+@media (max-width: 760px) {
+  .ai-fab {
+    right: 12px;
+    bottom: 14px;
+    padding: 10px 14px;
+    font-size: 0.85rem;
+  }
+
+  .ai-panel {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 76vh;
+  }
+
+  .ai-input {
+    font-size: 16px;
+    min-height: 42px;
+  }
+
+  .ai-send {
+    min-height: 42px;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <!-- Thanh giám sát cố định trên cùng: Thời gian 15 phút + Đếm số lần thoát tab -->
+  <header class="exam-topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <span class="badge-teal">Thực hành Tin 11</span>
+        <span class="brand-title">Bài kiểm tra CSDL &amp; SQL (B13, B14)</span>
+      </div>
+
+      <div class="monitor-cluster">
+        <div class="monitor-pill" id="timer-pill" title="Thời gian làm bài còn lại">
+          <span class="pill-lbl">Thời gian</span>
+          <strong class="pill-val mono" id="timer-display">15:00</strong>
+        </div>
+
+        <div class="monitor-pill" id="tab-pill" title="Tối đa 2 lần thoát tab; lần thứ 3 tự động nộp bài">
+          <span class="pill-lbl">Thoát tab</span>
+          <strong class="pill-val mono" id="tab-display">0 / 2</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Banner cảnh báo khi thoát tab -->
+    <div id="tab-warning-bar" class="warning-bar hidden" role="alert" aria-live="assertive">
+      <div class="warning-inner">
+        <div id="tab-warning-text"></div>
+        <button type="button" class="btn-dismiss" id="btn-dismiss-warning">Đã hiểu</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="sheet-wrap">
+    <!-- Khung thông tin học sinh + Chọn đề + Bắt đầu -->
+    <section class="sheet-card setup-card">
+      <div class="setup-head">
+        <div>
+          <h1>Kiểm tra Thực hành Cơ sở dữ liệu &amp; SQL</h1>
+          <p class="muted small">Thời gian làm bài: <strong>15 phút</strong> · Không có trắc nghiệm · Giới hạn thoát tab: <strong>tối đa 2 lần</strong> (lần thứ 3 hệ thống tự động nộp bài).</p>
+        </div>
+        <div class="exam-switcher" id="exam-selector"></div>
+      </div>
+
+      <div class="student-grid">
+        <label class="field-group">
+          <span>Họ và tên học sinh</span>
+          <input type="text" id="student-name" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="off" />
+        </label>
+        <label class="field-group">
+          <span>Lớp</span>
+          <input type="text" id="student-class" placeholder="Ví dụ: 11A1" autocomplete="off" />
+        </label>
+        <div class="setup-actions">
+          <button type="button" class="btn btn-dark" id="btn-start">Bắt đầu ôn tập (15 phút)</button>
+          <button type="button" class="btn btn-outline" id="btn-random">Đổi đề ngẫu nhiên</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phần đề bài và bài làm -->
+    <article id="exam-paper" class="sheet-card paper-card">
+      <!-- Đề bài -->
+      <section class="paper-section" id="problem-statement"></section>
+
+      <!-- Câu 1: Khóa chính -->
+      <section class="paper-section" id="section-q1"></section>
+
+      <!-- Câu 2: Khóa ngoại & Tham chiếu -->
+      <section class="paper-section" id="section-q2"></section>
+
+      <!-- Câu 3: Câu lệnh SQL tự gõ -->
+      <section class="paper-section" id="section-q3"></section>
+
+      <!-- Thanh nút nộp bài & biên bản -->
+      <section class="paper-footer-actions">
+        <div class="action-buttons">
+          <button type="button" class="btn btn-submit" id="btn-submit" disabled>Nộp bài &amp; Chấm điểm</button>
+          <button type="button" class="btn btn-outline" id="btn-retry">Làm lại đề ôn tập</button>
+          <button type="button" class="btn btn-outline" id="btn-download" disabled>Tải biên bản (.txt)</button>
+        </div>
+
+        <div id="result-summary" class="result-summary hidden"></div>
+      </section>
+
+      <!-- Bảng chi tiết kết quả & Đáp án chuẩn sau khi nộp -->
+      <section id="result-detail" class="result-detail hidden"></section>
+    </article>
+  </main>
+
+  <script>
+/**
+ * MiniSQL — Bộ thực thi SQL chạy trực tiếp trên trình duyệt cho Tin học 11 (Bài 13 & 14)
+ * Hỗ trợ: CREATE TABLE (PRIMARY KEY, NOT NULL, FOREIGN KEY), INSERT INTO, DELETE FROM,
+ * UPDATE, SELECT, DROP TABLE với kiểm tra ràng buộc toàn vẹn và thông báo lỗi tiếng Việt rõ ràng.
+ */
+(function (global) {
+  'use strict';
+
+  function stripComments(sql) {
+    return sql
+      .replace(/--[^\n\r]*/g, '')
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .trim();
+  }
+
+  function splitStatements(sql) {
+    const cleaned = stripComments(sql);
+    const stmts = [];
+    let current = '';
+    let inSingle = false;
+    let inDouble = false;
+
+    for (let i = 0; i < cleaned.length; i++) {
+      const ch = cleaned[i];
+      if (ch === "'" && !inDouble) {
+        if (inSingle && cleaned[i + 1] === "'") {
+          current += "''";
+          i++;
+          continue;
+        }
+        inSingle = !inSingle;
+        current += ch;
+      } else if (ch === '"' && !inSingle) {
+        inDouble = !inDouble;
+        current += ch;
+      } else if (ch === ';' && !inSingle && !inDouble) {
+        if (current.trim()) stmts.push(current.trim());
+        current = '';
+      } else {
+        current += ch;
+      }
+    }
+    if (current.trim()) stmts.push(current.trim());
+    return stmts;
+  }
+
+  function splitTopLevelCommas(str) {
+    const parts = [];
+    let cur = '';
+    let depth = 0;
+    let inSingle = false;
+    let inDouble = false;
+
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (ch === "'" && !inDouble) {
+        if (inSingle && str[i + 1] === "'") {
+          cur += "''";
+          i++;
+          continue;
+        }
+        inSingle = !inSingle;
+        cur += ch;
+      } else if (ch === '"' && !inSingle) {
+        inDouble = !inDouble;
+        cur += ch;
+      } else if (!inSingle && !inDouble) {
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+        if (ch === ',' && depth === 0) {
+          if (cur.trim()) parts.push(cur.trim());
+          cur = '';
+          continue;
+        }
+        cur += ch;
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur.trim()) parts.push(cur.trim());
+    return parts;
+  }
+
+  function unquoteIdent(name) {
+    const s = name.trim();
+    if ((s.startsWith('`') && s.endsWith('`')) || (s.startsWith('"') && s.endsWith('"')) || (s.startsWith('[') && s.endsWith(']'))) {
+      return s.slice(1, -1).trim();
+    }
+    return s;
+  }
+
+  function parseLiteral(raw) {
+    const s = raw.trim();
+    if (/^NULL$/i.test(s)) return null;
+    if (/^TRUE$/i.test(s)) return true;
+    if (/^FALSE$/i.test(s)) return false;
+    // Handle N'...' (SQL Server Unicode literal) or '...' or "..."
+    if ((/^N'/i.test(s) && s.endsWith("'")) || (s.startsWith("'") && s.endsWith("'"))) {
+      const inner = /^N'/i.test(s) ? s.slice(2, -1) : s.slice(1, -1);
+      return inner.replace(/''/g, "'");
+    }
+    if (s.startsWith('"') && s.endsWith('"')) {
+      return s.slice(1, -1).replace(/""/g, '"');
+    }
+    if (/^[+-]?\d+(\.\d+)?$/.test(s)) {
+      return Number(s);
+    }
+    throw new Error(`Giá trị không hợp lệ: "${s}". Chuỗi kí tự hoặc ngày tháng cần đặt trong dấu nháy đơn '...'.`);
+  }
+
+  function findTableKey(tables, name) {
+    const lower = name.toLowerCase();
+    return Object.keys(tables).find((k) => k.toLowerCase() === lower) || null;
+  }
+
+  function findCol(table, name) {
+    const lower = name.toLowerCase();
+    return table.columns.find((c) => c.name.toLowerCase() === lower) || null;
+  }
+
+  function valuesEqual(a, b) {
+    if (a === null || b === null) return a === b;
+    if (typeof a === 'number' && typeof b === 'number') return a === b;
+    return String(a).toLowerCase() === String(b).toLowerCase();
+  }
+
+  function evalWhere(row, table, whereStr) {
+    if (!whereStr || !whereStr.trim()) return true;
+
+    // Split by OR at top level
+    const orParts = splitLogical(whereStr, 'OR');
+    return orParts.some((orPart) => {
+      const andParts = splitLogical(orPart, 'AND');
+      return andParts.every((cond) => evalAtom(row, table, cond));
+    });
+  }
+
+  function splitLogical(str, keyword) {
+    const parts = [];
+    let cur = '';
+    let inSingle = false;
+    let inDouble = false;
+    let depth = 0;
+    const kwLen = keyword.length;
+
+    for (let i = 0; i < str.length; i++) {
+      const ch = str[i];
+      if (ch === "'" && !inDouble) inSingle = !inSingle;
+      else if (ch === '"' && !inSingle) inDouble = !inDouble;
+      else if (!inSingle && !inDouble) {
+        if (ch === '(') depth++;
+        else if (ch === ')') depth--;
+        if (depth === 0) {
+          const slice = str.slice(i, i + kwLen);
+          const prev = i === 0 ? ' ' : str[i - 1];
+          const next = i + kwLen >= str.length ? ' ' : str[i + kwLen];
+          if (slice.toUpperCase() === keyword && /\s|\)/.test(prev) && /\s|\(/.test(next)) {
+            parts.push(cur.trim());
+            cur = '';
+            i += kwLen - 1;
+            continue;
+          }
+        }
+      }
+      cur += ch;
+    }
+    if (cur.trim()) parts.push(cur.trim());
+    return parts;
+  }
+
+  function evalAtom(row, table, condRaw) {
+    let cond = condRaw.trim();
+    while (cond.startsWith('(') && cond.endsWith(')')) {
+      // Only strip matching outer parens
+      let depth = 0;
+      let balanced = true;
+      for (let i = 0; i < cond.length - 1; i++) {
+        if (cond[i] === '(') depth++;
+        else if (cond[i] === ')') depth--;
+        if (depth === 0) {
+          balanced = false;
+          break;
+        }
+      }
+      if (balanced) cond = cond.slice(1, -1).trim();
+      else break;
+    }
+
+    const isNullMatch = cond.match(/^([A-Za-z0-9_`\["\]]+)\s+IS\s+(NOT\s+)?NULL$/i);
+    if (isNullMatch) {
+      const colName = unquoteIdent(isNullMatch[1]);
+      const col = findCol(table, colName);
+      if (!col) throw new Error(`Không tìm thấy cột "${colName}" trong bảng "${table.name}".`);
+      const isNot = Boolean(isNullMatch[2]);
+      return isNot ? row[col.name] !== null : row[col.name] === null;
+    }
+
+    const opMatch = cond.match(/^([A-Za-z0-9_`\["\]]+)\s*(<=|>=|<>|!=|=|<|>|LIKE)\s*(.+)$/i);
+    if (!opMatch) {
+      throw new Error(`Biểu thức điều kiện WHERE không đúng cú pháp: "${cond}".`);
+    }
+
+    const colName = unquoteIdent(opMatch[1]);
+    const op = opMatch[2].toUpperCase();
+    const rhs = parseLiteral(opMatch[3]);
+    const col = findCol(table, colName);
+    if (!col) throw new Error(`Không tìm thấy cột "${colName}" trong bảng "${table.name}".`);
+
+    const lhs = row[col.name];
+    if (lhs === null || rhs === null) return false;
+
+    if (op === '=') return valuesEqual(lhs, rhs);
+    if (op === '!=' || op === '<>') return !valuesEqual(lhs, rhs);
+    if (op === '<') return Number(lhs) < Number(rhs) || (isNaN(Number(lhs)) && String(lhs) < String(rhs));
+    if (op === '>') return Number(lhs) > Number(rhs) || (isNaN(Number(lhs)) && String(lhs) > String(rhs));
+    if (op === '<=') return Number(lhs) <= Number(rhs) || (isNaN(Number(lhs)) && String(lhs) <= String(rhs));
+    if (op === '>=') return Number(lhs) >= Number(rhs) || (isNaN(Number(lhs)) && String(lhs) >= String(rhs));
+    if (op === 'LIKE') {
+      const pattern = String(rhs)
+        .replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+        .replace(/%/g, '.*')
+        .replace(/_/g, '.');
+      return new RegExp('^' + pattern + '$', 'i').test(String(lhs));
+    }
+    return false;
+  }
+
+  class MiniSQL {
+    constructor() {
+      this.tables = {};
+    }
+
+    clone() {
+      const copy = new MiniSQL();
+      copy.tables = JSON.parse(JSON.stringify(this.tables));
+      return copy;
+    }
+
+    reset() {
+      this.tables = {};
+    }
+
+    execute(sqlText) {
+      const stmts = splitStatements(sqlText);
+      if (stmts.length === 0) {
+        return {
+          ok: false,
+          results: [],
+          error: 'Chưa có câu lệnh SQL nào để thực thi. Hãy nhập lệnh CREATE TABLE, INSERT INTO, SELECT hoặc DELETE FROM.'
+        };
+      }
+
+      const results = [];
+      for (const stmt of stmts) {
+        try {
+          const res = this.executeOne(stmt);
+          results.push(res);
+        } catch (err) {
+          return {
+            ok: false,
+            results,
+            error: err.message,
+            failedStatement: stmt
+          };
+        }
+      }
+      return { ok: true, results, error: null };
+    }
+
+    executeOne(stmt) {
+      const trimmed = stmt.trim();
+      const upper = trimmed.toUpperCase();
+
+      if (upper.startsWith('CREATE TABLE')) return this.execCreateTable(trimmed);
+      if (upper.startsWith('INSERT INTO') || upper.startsWith('INSERT ')) return this.execInsert(trimmed);
+      if (upper.startsWith('DELETE FROM') || upper.startsWith('DELETE ')) return this.execDelete(trimmed);
+      if (upper.startsWith('SELECT ')) return this.execSelect(trimmed);
+      if (upper.startsWith('UPDATE ')) return this.execUpdate(trimmed);
+      if (upper.startsWith('DROP TABLE')) return this.execDropTable(trimmed);
+
+      throw new Error(
+        `Câu lệnh chưa được hỗ trợ hoặc sai từ khóa đầu: "${trimmed.split(/\s+/)[0]}". Hỗ trợ: CREATE TABLE, INSERT INTO, SELECT, UPDATE, DELETE FROM, DROP TABLE.`
+      );
+    }
+
+    execCreateTable(stmt) {
+      const m = stmt.match(/^CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?([A-Za-z0-9_`\["\]]+)\s*\(([\s\S]+)\)$/i);
+      if (!m) {
+        throw new Error(
+          'Sai cú pháp CREATE TABLE. Mẫu chuẩn: CREATE TABLE TenBang (Cot1 KieuDuLieu PRIMARY KEY, Cot2 KieuDuLieu NOT NULL);'
+        );
+      }
+
+      const tableName = unquoteIdent(m[1]);
+      const ifNotExists = /CREATE\s+TABLE\s+IF\s+NOT\s+EXISTS/i.test(stmt);
+      const existingKey = findTableKey(this.tables, tableName);
+      if (existingKey) {
+        if (ifNotExists) {
+          return {
+            type: 'CREATE_TABLE',
+            table: existingKey,
+            message: `Bảng "${existingKey}" đã tồn tại (bỏ qua do có IF NOT EXISTS).`
+          };
+        }
+        throw new Error(`Bảng "${existingKey}" đã tồn tại trong CSDL. Hãy dùng tên khác hoặc xóa bảng cũ trước.`);
+      }
+
+      const defs = splitTopLevelCommas(m[2]);
+      if (defs.length === 0) {
+        throw new Error(`Bảng "${tableName}" cần có ít nhất 1 cột.`);
+      }
+
+      const columns = [];
+      const primaryKeys = [];
+      const foreignKeys = [];
+
+      for (const rawDef of defs) {
+        const def = rawDef.trim();
+        if (!def) continue;
+
+        // Table-level PRIMARY KEY
+        const pkMatch = def.match(/^(?:CONSTRAINT\s+\S+\s+)?PRIMARY\s+KEY\s*\(([^)]+)\)$/i);
+        if (pkMatch) {
+          const pkCols = pkMatch[1].split(',').map((c) => unquoteIdent(c));
+          pkCols.forEach((c) => {
+            if (!primaryKeys.some((x) => x.toLowerCase() === c.toLowerCase())) primaryKeys.push(c);
+          });
+          continue;
+        }
+
+        // Table-level FOREIGN KEY
+        const fkMatch = def.match(
+          /^(?:CONSTRAINT\s+\S+\s+)?FOREIGN\s+KEY\s*\(([^)]+)\)\s+REFERENCES\s+([A-Za-z0-9_`\["\]]+)\s*\(([^)]+)\)/i
+        );
+        if (fkMatch) {
+          foreignKeys.push({
+            column: unquoteIdent(fkMatch[1]),
+            refTable: unquoteIdent(fkMatch[2]),
+            refColumn: unquoteIdent(fkMatch[3])
+          });
+          continue;
+        }
+
+        // Column definition: name type [constraints...]
+        const colMatch = def.match(/^([A-Za-z0-9_`\["\]]+)\s+([A-Za-z]+(?:\s*\([^)]*\))?)([\s\S]*)$/i);
+        if (!colMatch) {
+          throw new Error(`Định nghĩa cột không hợp lệ: "${def}". Cần ghi rõ "TenCot KieuDuLieu [Ràng buộc]".`);
+        }
+
+        const colName = unquoteIdent(colMatch[1]);
+        const colType = colMatch[2].replace(/\s+/g, '').toUpperCase();
+        const rest = (colMatch[3] || '').trim();
+
+        if (columns.some((c) => c.name.toLowerCase() === colName.toLowerCase())) {
+          throw new Error(`Trùng tên cột "${colName}" trong bảng "${tableName}".`);
+        }
+
+        const isPk = /\bPRIMARY\s+KEY\b/i.test(rest);
+        const isNotNull = isPk || /\bNOT\s+NULL\b/i.test(rest);
+        const isUnique = isPk || /\bUNIQUE\b/i.test(rest);
+
+        // Inline REFERENCES
+        const inlineRef = rest.match(/\bREFERENCES\s+([A-Za-z0-9_`\["\]]+)\s*\(([^)]+)\)/i);
+        if (inlineRef) {
+          foreignKeys.push({
+            column: colName,
+            refTable: unquoteIdent(inlineRef[1]),
+            refColumn: unquoteIdent(inlineRef[2])
+          });
+        }
+
+        if (isPk) primaryKeys.push(colName);
+
+        columns.push({
+          name: colName,
+          type: colType,
+          primaryKey: isPk,
+          notNull: isNotNull,
+          unique: isUnique
+        });
+      }
+
+      // Apply table-level PKs onto column definitions
+      for (const pk of primaryKeys) {
+        const col = columns.find((c) => c.name.toLowerCase() === pk.toLowerCase());
+        if (!col) {
+          throw new Error(`Cột khóa chính "${pk}" không tồn tại trong danh sách cột của bảng "${tableName}".`);
+        }
+        col.primaryKey = true;
+        col.notNull = true;
+        col.unique = true;
+      }
+
+      // Normalize FK references
+      const normalizedFks = foreignKeys.map((fk) => {
+        const col = columns.find((c) => c.name.toLowerCase() === fk.column.toLowerCase());
+        if (!col) {
+          throw new Error(`Cột khóa ngoại "${fk.column}" không tồn tại trong bảng "${tableName}".`);
+        }
+        const refTableKey = findTableKey(this.tables, fk.refTable);
+        if (refTableKey) {
+          const refCol = findCol(this.tables[refTableKey], fk.refColumn);
+          if (!refCol) {
+            throw new Error(`Cột tham chiếu "${fk.refColumn}" không tồn tại trong bảng "${refTableKey}".`);
+          }
+          return { column: col.name, refTable: refTableKey, refColumn: refCol.name };
+        }
+        return { column: col.name, refTable: fk.refTable, refColumn: fk.refColumn };
+      });
+
+      this.tables[tableName] = {
+        name: tableName,
+        columns,
+        primaryKey: columns.filter((c) => c.primaryKey).map((c) => c.name),
+        foreignKeys: normalizedFks,
+        rows: []
+      };
+
+      const pkLabel = this.tables[tableName].primaryKey.length
+        ? `Khóa chính: ${this.tables[tableName].primaryKey.join(', ')}`
+        : 'Chưa khai báo khóa chính';
+
+      return {
+        type: 'CREATE_TABLE',
+        table: tableName,
+        message: `Đã khởi tạo bảng "${tableName}" với ${columns.length} cột (${pkLabel}). Bảng hiện có 0 bản ghi (chỉ có cấu trúc cột, chưa có dữ liệu).`
+      };
+    }
+
+    execInsert(stmt) {
+      const m = stmt.match(
+        /^INSERT\s+INTO\s+([A-Za-z0-9_`\["\]]+)\s*(?:\(([^)]+)\))?\s*VALUES\s*([\s\S]+)$/i
+      );
+      if (!m) {
+        throw new Error(
+          "Sai cú pháp INSERT INTO. Mẫu chuẩn: INSERT INTO TenBang (Cot1, Cot2) VALUES ('GiaTri1', 'GiaTri2');"
+        );
+      }
+
+      const rawTable = unquoteIdent(m[1]);
+      const tableKey = findTableKey(this.tables, rawTable);
+      if (!tableKey) {
+        throw new Error(`Không tìm thấy bảng "${rawTable}". Hãy tạo bảng bằng CREATE TABLE trước khi thêm dữ liệu.`);
+      }
+      const table = this.tables[tableKey];
+
+      let targetCols;
+      if (m[2]) {
+        const colNames = m[2].split(',').map((c) => unquoteIdent(c));
+        targetCols = colNames.map((cn) => {
+          const col = findCol(table, cn);
+          if (!col) throw new Error(`Cột "${cn}" không tồn tại trong bảng "${table.name}".`);
+          return col;
+        });
+      } else {
+        targetCols = table.columns;
+      }
+
+      // Parse one or multiple tuples: (...), (...)
+      const valuesBlock = m[3].trim();
+      const tuples = splitTopLevelCommas(valuesBlock);
+      if (tuples.length === 0) {
+        throw new Error('Thiếu danh sách giá trị sau từ khóa VALUES.');
+      }
+
+      const insertedRows = [];
+      for (const tupleRaw of tuples) {
+        const t = tupleRaw.trim();
+        if (!t.startsWith('(') || !t.endsWith(')')) {
+          throw new Error(`Danh sách giá trị phải nằm trong dấu ngoặc đơn: "${t}".`);
+        }
+        const rawVals = splitTopLevelCommas(t.slice(1, -1));
+        if (rawVals.length !== targetCols.length) {
+          throw new Error(
+            `Số lượng giá trị (${rawVals.length}) không khớp với số cột (${targetCols.length}) của bảng "${table.name}".`
+          );
+        }
+
+        const row = {};
+        table.columns.forEach((c) => {
+          row[c.name] = null;
+        });
+
+        targetCols.forEach((col, idx) => {
+          const val = parseLiteral(rawVals[idx]);
+          row[col.name] = val;
+        });
+
+        // Validate NOT NULL
+        for (const col of table.columns) {
+          if (col.notNull && (row[col.name] === null || row[col.name] === '')) {
+            throw new Error(
+              `Lỗi vi phạm ràng buộc NOT NULL: Cột "${col.name}" trong bảng "${table.name}" không được để trống (NULL).`
+            );
+          }
+        }
+
+        // Validate PRIMARY KEY (single or composite)
+        if (table.primaryKey.length > 0) {
+          const duplicate = table.rows.some((existing) =>
+            table.primaryKey.every((pkCol) => valuesEqual(existing[pkCol], row[pkCol]))
+          );
+          if (duplicate) {
+            const pkVals = table.primaryKey.map((pk) => `${pk}=${JSON.stringify(row[pk])}`).join(', ');
+            throw new Error(
+              `Lỗi vi phạm KHÓA CHÍNH (PRIMARY KEY): Giá trị (${pkVals}) đã tồn tại trong bảng "${table.name}". Hệ quản trị CSDL từ chối thêm bản ghi trùng khóa chính!`
+            );
+          }
+        }
+
+        // Validate UNIQUE columns
+        for (const col of table.columns) {
+          if (col.unique && !col.primaryKey && row[col.name] !== null) {
+            const dup = table.rows.some((r) => valuesEqual(r[col.name], row[col.name]));
+            if (dup) {
+              throw new Error(`Lỗi vi phạm UNIQUE: Giá trị "${row[col.name]}" đã tồn tại ở cột "${col.name}".`);
+            }
+          }
+        }
+
+        // Validate FOREIGN KEY (Referential Integrity)
+        for (const fk of table.foreignKeys) {
+          const fkVal = row[fk.column];
+          if (fkVal === null) continue;
+          const parentKey = findTableKey(this.tables, fk.refTable);
+          if (parentKey) {
+            const parentTable = this.tables[parentKey];
+            const exists = parentTable.rows.some((pr) => valuesEqual(pr[fk.refColumn], fkVal));
+            if (!exists) {
+              throw new Error(
+                `Lỗi vi phạm TOÀN VẸN THAM CHIẾU (FOREIGN KEY): Giá trị ${fk.column} = '${fkVal}' không tồn tại ở khóa chính ${parentTable.name}.${fk.refColumn}. Hệ thống từ chối thêm bản ghi!`
+              );
+            }
+          }
+        }
+
+        table.rows.push(row);
+        insertedRows.push(row);
+      }
+
+      return {
+        type: 'INSERT',
+        table: table.name,
+        affectedRows: insertedRows.length,
+        message: `Đã thêm thành công ${insertedRows.length} bản ghi vào bảng "${table.name}" (hiện có ${table.rows.length} dòng).`
+      };
+    }
+
+    execDelete(stmt) {
+      const m = stmt.match(/^DELETE\s+FROM\s+([A-Za-z0-9_`\["\]]+)(?:\s+WHERE\s+([\s\S]+))?$/i);
+      if (!m) {
+        throw new Error('Sai cú pháp DELETE. Mẫu chuẩn: DELETE FROM TenBang WHERE DieuKien;');
+      }
+
+      const rawTable = unquoteIdent(m[1]);
+      const tableKey = findTableKey(this.tables, rawTable);
+      if (!tableKey) {
+        throw new Error(`Không tìm thấy bảng "${rawTable}" để xóa dữ liệu.`);
+      }
+      const table = this.tables[tableKey];
+      const whereClause = m[2] ? m[2].trim() : null;
+
+      const toDelete = [];
+      const toKeep = [];
+      for (const row of table.rows) {
+        if (evalWhere(row, table, whereClause)) {
+          toDelete.push(row);
+        } else {
+          toKeep.push(row);
+        }
+      }
+
+      // Check FK references from child tables before deleting
+      for (const childName of Object.keys(this.tables)) {
+        const child = this.tables[childName];
+        for (const fk of child.foreignKeys) {
+          if (fk.refTable.toLowerCase() === table.name.toLowerCase()) {
+            for (const delRow of toDelete) {
+              const referenced = child.rows.some((cr) => valuesEqual(cr[fk.column], delRow[fk.refColumn]));
+              if (referenced) {
+                throw new Error(
+                  `Lỗi TOÀN VẸN THAM CHIẾU: Không thể xóa bản ghi có ${fk.refColumn} = '${delRow[fk.refColumn]}' ở bảng "${table.name}" vì đang được tham chiếu bởi bảng "${child.name}" (${fk.column}).`
+                );
+              }
+            }
+          }
+        }
+      }
+
+      table.rows = toKeep;
+      return {
+        type: 'DELETE',
+        table: table.name,
+        affectedRows: toDelete.length,
+        message:
+          toDelete.length > 0
+            ? `Đã xóa ${toDelete.length} bản ghi khỏi bảng "${table.name}" (còn lại ${table.rows.length} dòng).`
+            : `Không có bản ghi nào thỏa điều kiện trong bảng "${table.name}" (0 dòng bị xóa).`
+      };
+    }
+
+    execUpdate(stmt) {
+      const m = stmt.match(/^UPDATE\s+([A-Za-z0-9_`\["\]]+)\s+SET\s+([\s\S]+?)(?:\s+WHERE\s+([\s\S]+))?$/i);
+      if (!m) {
+        throw new Error('Sai cú pháp UPDATE. Mẫu chuẩn: UPDATE TenBang SET Cot = GiaTri WHERE DieuKien;');
+      }
+      const rawTable = unquoteIdent(m[1]);
+      const tableKey = findTableKey(this.tables, rawTable);
+      if (!tableKey) throw new Error(`Không tìm thấy bảng "${rawTable}".`);
+      const table = this.tables[tableKey];
+      const assignments = splitTopLevelCommas(m[2]).map((a) => {
+        const idx = a.indexOf('=');
+        if (idx === -1) throw new Error(`Phép gán không hợp lệ trong SET: "${a}".`);
+        const colName = unquoteIdent(a.slice(0, idx));
+        const col = findCol(table, colName);
+        if (!col) throw new Error(`Không tìm thấy cột "${colName}" trong bảng "${table.name}".`);
+        return { col, val: parseLiteral(a.slice(idx + 1)) };
+      });
+      const whereClause = m[3] ? m[3].trim() : null;
+
+      let count = 0;
+      for (const row of table.rows) {
+        if (evalWhere(row, table, whereClause)) {
+          for (const { col, val } of assignments) {
+            if (col.notNull && val === null) {
+              throw new Error(`Lỗi NOT NULL: Không thể gán NULL cho cột "${col.name}".`);
+            }
+            row[col.name] = val;
+          }
+          count++;
+        }
+      }
+      return {
+        type: 'UPDATE',
+        table: table.name,
+        affectedRows: count,
+        message: `Đã cập nhật ${count} bản ghi trong bảng "${table.name}".`
+      };
+    }
+
+    execSelect(stmt) {
+      const m = stmt.match(
+        /^SELECT\s+([\s\S]+?)\s+FROM\s+([A-Za-z0-9_`\["\]]+)(?:\s+WHERE\s+([\s\S]+?))?(?:\s+ORDER\s+BY\s+([A-Za-z0-9_`\["\]]+)(?:\s+(ASC|DESC))?)?$/i
+      );
+      if (!m) {
+        throw new Error('Sai cú pháp SELECT. Mẫu chuẩn: SELECT * FROM TenBang WHERE DieuKien;');
+      }
+
+      const rawCols = m[1].trim();
+      const rawTable = unquoteIdent(m[2]);
+      const whereClause = m[3] ? m[3].trim() : null;
+      const orderColRaw = m[4] ? unquoteIdent(m[4]) : null;
+      const orderDir = (m[5] || 'ASC').toUpperCase();
+
+      const tableKey = findTableKey(this.tables, rawTable);
+      if (!tableKey) throw new Error(`Không tìm thấy bảng "${rawTable}".`);
+      const table = this.tables[tableKey];
+
+      let selectedCols;
+      if (rawCols === '*') {
+        selectedCols = table.columns.map((c) => c.name);
+      } else {
+        selectedCols = rawCols.split(',').map((c) => {
+          const cn = unquoteIdent(c);
+          const col = findCol(table, cn);
+          if (!col) throw new Error(`Không tìm thấy cột "${cn}" trong bảng "${table.name}".`);
+          return col.name;
+        });
+      }
+
+      let rows = table.rows.filter((r) => evalWhere(r, table, whereClause));
+      if (orderColRaw) {
+        const oCol = findCol(table, orderColRaw);
+        if (!oCol) throw new Error(`Không tìm thấy cột sắp xếp "${orderColRaw}".`);
+        rows = [...rows].sort((a, b) => {
+          const va = a[oCol.name];
+          const vb = b[oCol.name];
+          if (va === vb) return 0;
+          const cmp = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb));
+          return orderDir === 'DESC' ? -cmp : cmp;
+        });
+      }
+
+      const projected = rows.map((r) => {
+        const obj = {};
+        selectedCols.forEach((c) => {
+          obj[c] = r[c];
+        });
+        return obj;
+      });
+
+      return {
+        type: 'SELECT',
+        table: table.name,
+        columns: selectedCols,
+        rows: projected,
+        message: `Truy vấn trả về ${projected.length} dòng từ bảng "${table.name}".`
+      };
+    }
+
+    execDropTable(stmt) {
+      const m = stmt.match(/^DROP\s+TABLE\s+(?:IF\s+EXISTS\s+)?([A-Za-z0-9_`\["\]]+)$/i);
+      if (!m) throw new Error('Sai cú pháp DROP TABLE. Mẫu chuẩn: DROP TABLE TenBang;');
+      const rawTable = unquoteIdent(m[1]);
+      const tableKey = findTableKey(this.tables, rawTable);
+      if (!tableKey) {
+        if (/IF\s+EXISTS/i.test(stmt)) {
+          return { type: 'DROP_TABLE', message: `Bảng "${rawTable}" chưa tồn tại (bỏ qua).` };
+        }
+        throw new Error(`Không tìm thấy bảng "${rawTable}" để xóa.`);
+      }
+      delete this.tables[tableKey];
+      return { type: 'DROP_TABLE', table: tableKey, message: `Đã xóa bảng "${tableKey}".` };
+    }
+  }
+
+  global.MiniSQL = MiniSQL;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+
+/**
+ * 5 Bộ đề Thực hành CSDL & SQL (Bài 13 & Bài 14) chuẩn cấu trúc kiểm tra phòng máy 15 phút
+ * Tổng điểm mỗi đề: 2,50 điểm (Câu 1: 0,75đ | Câu 2: 0,75đ | Câu 3: 1,00đ)
+ */
+(function (global) {
+  'use strict';
+
+  const PRACTICE_EXAMS = [
+    {
+      id: 'de-01',
+      code: 'Đề 01',
+      title: 'Quản lí dự án học tập',
+      intro:
+        'Nhóm học sinh Trường THPT xây dựng CSDL quan hệ quản lí dự án nghiên cứu khoa học gồm 3 bảng:',
+      tablesInfo: [
+        {
+          name: 'NHOM',
+          sig: 'NHOM(MaNhom, TenNhom, Lop, GVHD)',
+          desc: 'Lưu thông tin nhóm học sinh (mỗi nhóm có mã MaNhom duy nhất).'
+        },
+        {
+          name: 'DUAN',
+          sig: 'DUAN(MaDA, TenDA, SoTuan)',
+          desc: 'Lưu thông tin dự án (mỗi dự án có mã MaDA duy nhất).'
+        },
+        {
+          name: 'TIENDO',
+          sig: 'TIENDO(MaNhom, MaDA, DotBaoCao, DiemSo)',
+          desc: 'Lưu điểm báo cáo theo từng nhóm, từng dự án và đợt báo cáo.'
+        }
+      ],
+      sampleTable: {
+        title: 'Bảng NHOM (dữ liệu hiện có)',
+        cols: ['MaNhom', 'TenNhom', 'Lop', 'GVHD'],
+        rows: [
+          ['N01', 'STEM Xanh', '11A7', 'Trần Hà Giang'],
+          ['N02', 'AI Học đường', '11A10', 'Nguyễn Minh Trí']
+        ]
+      },
+      plannedTables: [
+        { title: 'Cấu trúc dự kiến của bảng DUAN', cols: ['MaDA', 'TenDA', 'SoTuan'] },
+        { title: 'Cấu trúc dự kiến của bảng TIENDO', cols: ['MaNhom', 'MaDA', 'DotBaoCao', 'DiemSo'] }
+      ],
+      q1: {
+        items: [
+          {
+            label: 'a) Bảng NHOM (0,25 điểm)',
+            options: ['MaNhom', 'TenNhom', 'Lop', 'GVHD'],
+            correct: 'MaNhom',
+            explain: 'MaNhom định danh duy nhất cho mỗi nhóm học sinh.'
+          },
+          {
+            label: 'b) Bảng DUAN (0,25 điểm)',
+            options: ['MaDA', 'TenDA', 'SoTuan'],
+            correct: 'MaDA',
+            explain: 'MaDA định danh duy nhất cho mỗi dự án.'
+          },
+          {
+            label: 'c) Bảng TIENDO (0,25 điểm)',
+            options: [
+              'MaNhom',
+              'MaDA',
+              '(MaNhom, MaDA)',
+              '(MaNhom, MaDA, DotBaoCao)',
+              'DiemSo'
+            ],
+            correct: '(MaNhom, MaDA, DotBaoCao)',
+            explain:
+              'Một nhóm làm một dự án có nhiều đợt báo cáo khác nhau nên cần khóa chính tổ hợp 3 cột (MaNhom, MaDA, DotBaoCao).'
+          }
+        ]
+      },
+      q2: {
+        childTable: 'TIENDO',
+        aLabel: 'a) Khóa ngoại trong bảng TIENDO (0,25 điểm)',
+        aOptions: [
+          'MaNhom và MaDA',
+          'MaNhom và DotBaoCao',
+          'MaDA và DiemSo',
+          'DotBaoCao và DiemSo'
+        ],
+        aCorrect: 'MaNhom và MaDA',
+        aExplain:
+          'Bảng TIENDO có 2 khóa ngoại là MaNhom (tham chiếu NHOM) và MaDA (tham chiếu DUAN).',
+        childCols: ['MaNhom', 'MaDA', 'DotBaoCao', 'DiemSo'],
+        refTables: ['NHOM', 'DUAN', 'TIENDO'],
+        refCols: ['MaNhom', 'TenNhom', 'MaDA', 'TenDA', 'DotBaoCao', 'DiemSo'],
+        expectedLinks: [
+          { childCol: 'MaNhom', refTable: 'NHOM', refCol: 'MaNhom' },
+          { childCol: 'MaDA', refTable: 'DUAN', refCol: 'MaDA' }
+        ]
+      },
+      q3: {
+        tableName: 'DUAN',
+        cols: [
+          { name: 'MaDA', type: 'VARCHAR(10)', pk: true, notNull: true },
+          { name: 'TenDA', type: 'VARCHAR(50)', pk: false, notNull: true },
+          { name: 'SoTuan', type: 'INT', pk: false, notNull: false }
+        ],
+        targetRow: { MaDA: 'DA03', TenDA: 'Vuon thong QR', SoTuan: 8 },
+        decoyRow: { MaDA: 'DA01', TenDA: 'He thong tuoi tu dong', SoTuan: 6 },
+        updateCol: 'SoTuan',
+        updateVal: 10,
+        prompts: {
+          a: 'a) Tạo bảng DUAN: MaDA (VARCHAR(10), khóa chính), TenDA (VARCHAR(50), NOT NULL), SoTuan (INT) (0,25 điểm - tự gõ)',
+          b: "b) Thêm dòng vào DUAN: MaDA = 'DA03', TenDA = 'Vuon thong QR', SoTuan = 8 (0,25 điểm - tự gõ)",
+          c: "c) Cập nhật dữ liệu: Đổi SoTuan của dự án có MaDA = 'DA03' thành 10 (0,25 điểm - tự gõ)",
+          d: "d) Xóa dữ liệu: Xóa dòng trong DUAN có MaDA = 'DA03' (0,25 điểm - tự gõ)"
+        },
+        solutions: {
+          a: `CREATE TABLE DUAN (\n  MaDA VARCHAR(10) PRIMARY KEY,\n  TenDA VARCHAR(50) NOT NULL,\n  SoTuan INT\n);`,
+          b: `INSERT INTO DUAN (MaDA, TenDA, SoTuan)\nVALUES ('DA03', 'Vuon thong QR', 8);`,
+          c: `UPDATE DUAN\nSET SoTuan = 10\nWHERE MaDA = 'DA03';`,
+          d: `DELETE FROM DUAN\nWHERE MaDA = 'DA03';`
+        }
+      }
+    },
+
+    /* ==================== ĐỀ 02 ==================== */
+    {
+      id: 'de-02',
+      code: 'Đề 02',
+      title: 'Quản lí mượn sách thư viện',
+      intro:
+        'Thư viện trường THPT xây dựng CSDL quan hệ quản lí bạn đọc và lượt mượn sách gồm 3 bảng:',
+      tablesInfo: [
+        {
+          name: 'DOCGIA',
+          sig: 'DOCGIA(MaDG, HoTen, Lop, SDT)',
+          desc: 'Lưu thông tin độc giả học sinh (mỗi độc giả có mã MaDG duy nhất).'
+        },
+        {
+          name: 'SACH',
+          sig: 'SACH(MaSach, TenSach, SoTrang)',
+          desc: 'Lưu thông tin đầu sách (mỗi cuốn sách có mã MaSach duy nhất).'
+        },
+        {
+          name: 'MUONSACH',
+          sig: 'MUONSACH(MaDG, MaSach, NgayMuon, SoLuong)',
+          desc: 'Lưu thông tin mượn sách theo từng độc giả, từng đầu sách và ngày mượn.'
+        }
+      ],
+      sampleTable: {
+        title: 'Bảng DOCGIA (dữ liệu hiện có)',
+        cols: ['MaDG', 'HoTen', 'Lop', 'SDT'],
+        rows: [
+          ['DG01', 'Lê Minh Anh', '11A2', '0912345678'],
+          ['DG02', 'Phạm Quốc Huy', '11A5', '0987654321']
+        ]
+      },
+      plannedTables: [
+        { title: 'Cấu trúc dự kiến của bảng SACH', cols: ['MaSach', 'TenSach', 'SoTrang'] },
+        { title: 'Cấu trúc dự kiến của bảng MUONSACH', cols: ['MaDG', 'MaSach', 'NgayMuon', 'SoLuong'] }
+      ],
+      q1: {
+        items: [
+          {
+            label: 'a) Bảng DOCGIA (0,25 điểm)',
+            options: ['MaDG', 'HoTen', 'Lop', 'SDT'],
+            correct: 'MaDG',
+            explain: 'MaDG định danh duy nhất mỗi độc giả.'
+          },
+          {
+            label: 'b) Bảng SACH (0,25 điểm)',
+            options: ['MaSach', 'TenSach', 'SoTrang'],
+            correct: 'MaSach',
+            explain: 'MaSach là mã duy nhất của mỗi đầu sách.'
+          },
+          {
+            label: 'c) Bảng MUONSACH (0,25 điểm)',
+            options: [
+              'MaDG',
+              'MaSach',
+              '(MaDG, MaSach)',
+              '(MaDG, MaSach, NgayMuon)',
+              'SoLuong'
+            ],
+            correct: '(MaDG, MaSach, NgayMuon)',
+            explain:
+              'Một độc giả có thể mượn lại cùng một đầu sách vào các ngày khác nhau -> khóa chính tổ hợp là (MaDG, MaSach, NgayMuon).'
+          }
+        ]
+      },
+      q2: {
+        childTable: 'MUONSACH',
+        aLabel: 'a) Khóa ngoại trong bảng MUONSACH (0,25 điểm)',
+        aOptions: [
+          'MaDG và MaSach',
+          'MaDG và NgayMuon',
+          'MaSach và SoLuong',
+          'NgayMuon và SoLuong'
+        ],
+        aCorrect: 'MaDG và MaSach',
+        aExplain: 'MUONSACH chứa 2 khóa ngoại là MaDG (tham chiếu DOCGIA) và MaSach (tham chiếu SACH).',
+        childCols: ['MaDG', 'MaSach', 'NgayMuon', 'SoLuong'],
+        refTables: ['DOCGIA', 'SACH', 'MUONSACH'],
+        refCols: ['MaDG', 'HoTen', 'MaSach', 'TenSach', 'NgayMuon', 'SoLuong'],
+        expectedLinks: [
+          { childCol: 'MaDG', refTable: 'DOCGIA', refCol: 'MaDG' },
+          { childCol: 'MaSach', refTable: 'SACH', refCol: 'MaSach' }
+        ]
+      },
+      q3: {
+        tableName: 'SACH',
+        cols: [
+          { name: 'MaSach', type: 'VARCHAR(10)', pk: true, notNull: true },
+          { name: 'TenSach', type: 'VARCHAR(60)', pk: false, notNull: true },
+          { name: 'SoTrang', type: 'INT', pk: false, notNull: false }
+        ],
+        targetRow: { MaSach: 'S05', TenSach: 'Tin hoc 11 ICT', SoTrang: 180 },
+        decoyRow: { MaSach: 'S01', TenSach: 'Giai tich 11', SoTrang: 160 },
+        updateCol: 'SoTrang',
+        updateVal: 200,
+        prompts: {
+          a: 'a) Tạo bảng SACH: MaSach (VARCHAR(10), khóa chính), TenSach (VARCHAR(60), NOT NULL), SoTrang (INT) (0,25 điểm - tự gõ)',
+          b: "b) Thêm dòng vào SACH: MaSach = 'S05', TenSach = 'Tin hoc 11 ICT', SoTrang = 180 (0,25 điểm - tự gõ)",
+          c: "c) Cập nhật dữ liệu: Đổi SoTrang của sách có MaSach = 'S05' thành 200 (0,25 điểm - tự gõ)",
+          d: "d) Xóa dữ liệu: Xóa dòng trong SACH có MaSach = 'S05' (0,25 điểm - tự gõ)"
+        },
+        solutions: {
+          a: `CREATE TABLE SACH (\n  MaSach VARCHAR(10) PRIMARY KEY,\n  TenSach VARCHAR(60) NOT NULL,\n  SoTrang INT\n);`,
+          b: `INSERT INTO SACH (MaSach, TenSach, SoTrang)\nVALUES ('S05', 'Tin hoc 11 ICT', 180);`,
+          c: `UPDATE SACH\nSET SoTrang = 200\nWHERE MaSach = 'S05';`,
+          d: `DELETE FROM SACH\nWHERE MaSach = 'S05';`
+        }
+      }
+    },
+
+    /* ==================== ĐỀ 03 ==================== */
+    {
+      id: 'de-03',
+      code: 'Đề 03',
+      title: 'Quản lí câu lạc bộ học sinh',
+      intro:
+        'Đoàn trường THPT xây dựng CSDL quan hệ quản lí học sinh đăng kí sinh hoạt câu lạc bộ theo từng học kì gồm 3 bảng:',
+      tablesInfo: [
+        {
+          name: 'HOCSINH',
+          sig: 'HOCSINH(MaHS, HoTen, Lop, Email)',
+          desc: 'Lưu thông tin học sinh (mỗi học sinh có mã MaHS duy nhất).'
+        },
+        {
+          name: 'CLB',
+          sig: 'CLB(MaCLB, TenCLB, SoThanhVien)',
+          desc: 'Lưu danh sách các câu lạc bộ (mỗi câu lạc bộ có mã MaCLB duy nhất).'
+        },
+        {
+          name: 'THAMGIA',
+          sig: 'THAMGIA(MaHS, MaCLB, HocKi, VaiTro)',
+          desc: 'Lưu quá trình tham gia câu lạc bộ theo từng học sinh, từng CLB và từng học kì.'
+        }
+      ],
+      sampleTable: {
+        title: 'Bảng HOCSINH (dữ liệu hiện có)',
+        cols: ['MaHS', 'HoTen', 'Lop', 'Email'],
+        rows: [
+          ['HS01', 'Nguyễn Gia Bảo', '11A1', 'bao11a1@school.edu.vn'],
+          ['HS02', 'Trần Khánh Linh', '11A8', 'linh11a8@school.edu.vn']
+        ]
+      },
+      plannedTables: [
+        { title: 'Cấu trúc dự kiến của bảng CLB', cols: ['MaCLB', 'TenCLB', 'SoThanhVien'] },
+        { title: 'Cấu trúc dự kiến của bảng THAMGIA', cols: ['MaHS', 'MaCLB', 'HocKi', 'VaiTro'] }
+      ],
+      q1: {
+        items: [
+          {
+            label: 'a) Bảng HOCSINH (0,25 điểm)',
+            options: ['MaHS', 'HoTen', 'Lop', 'Email'],
+            correct: 'MaHS',
+            explain: 'MaHS định danh duy nhất cho mỗi học sinh.'
+          },
+          {
+            label: 'b) Bảng CLB (0,25 điểm)',
+            options: ['MaCLB', 'TenCLB', 'SoThanhVien'],
+            correct: 'MaCLB',
+            explain: 'MaCLB định danh duy nhất cho mỗi câu lạc bộ.'
+          },
+          {
+            label: 'c) Bảng THAMGIA (0,25 điểm)',
+            options: [
+              'MaHS',
+              'MaCLB',
+              '(MaHS, MaCLB)',
+              '(MaHS, MaCLB, HocKi)',
+              'VaiTro'
+            ],
+            correct: '(MaHS, MaCLB, HocKi)',
+            explain:
+              'Học sinh có thể tham gia cùng CLB ở nhiều học kì khác nhau -> khóa chính tổ hợp (MaHS, MaCLB, HocKi).'
+          }
+        ]
+      },
+      q2: {
+        childTable: 'THAMGIA',
+        aLabel: 'a) Khóa ngoại trong bảng THAMGIA (0,25 điểm)',
+        aOptions: [
+          'MaHS và MaCLB',
+          'MaHS và HocKi',
+          'MaCLB và VaiTro',
+          'HocKi và VaiTro'
+        ],
+        aCorrect: 'MaHS và MaCLB',
+        aExplain: 'Bảng THAMGIA có 2 khóa ngoại là MaHS (tham chiếu HOCSINH) và MaCLB (tham chiếu CLB).',
+        childCols: ['MaHS', 'MaCLB', 'HocKi', 'VaiTro'],
+        refTables: ['HOCSINH', 'CLB', 'THAMGIA'],
+        refCols: ['MaHS', 'HoTen', 'MaCLB', 'TenCLB', 'HocKi', 'VaiTro'],
+        expectedLinks: [
+          { childCol: 'MaHS', refTable: 'HOCSINH', refCol: 'MaHS' },
+          { childCol: 'MaCLB', refTable: 'CLB', refCol: 'MaCLB' }
+        ]
+      },
+      q3: {
+        tableName: 'CLB',
+        cols: [
+          { name: 'MaCLB', type: 'VARCHAR(10)', pk: true, notNull: true },
+          { name: 'TenCLB', type: 'VARCHAR(50)', pk: false, notNull: true },
+          { name: 'SoThanhVien', type: 'INT', pk: false, notNull: false }
+        ],
+        targetRow: { MaCLB: 'CLB04', TenCLB: 'Robotics Tre', SoThanhVien: 25 },
+        decoyRow: { MaCLB: 'CLB01', TenCLB: 'Tin hoc Ung dung', SoThanhVien: 30 },
+        updateCol: 'SoThanhVien',
+        updateVal: 32,
+        prompts: {
+          a: 'a) Tạo bảng CLB: MaCLB (VARCHAR(10), khóa chính), TenCLB (VARCHAR(50), NOT NULL), SoThanhVien (INT) (0,25 điểm - tự gõ)',
+          b: "b) Thêm dòng vào CLB: MaCLB = 'CLB04', TenCLB = 'Robotics Tre', SoThanhVien = 25 (0,25 điểm - tự gõ)",
+          c: "c) Cập nhật dữ liệu: Đổi SoThanhVien của câu lạc bộ có MaCLB = 'CLB04' thành 32 (0,25 điểm - tự gõ)",
+          d: "d) Xóa dữ liệu: Xóa dòng trong CLB có MaCLB = 'CLB04' (0,25 điểm - tự gõ)"
+        },
+        solutions: {
+          a: `CREATE TABLE CLB (\n  MaCLB VARCHAR(10) PRIMARY KEY,\n  TenCLB VARCHAR(50) NOT NULL,\n  SoThanhVien INT\n);`,
+          b: `INSERT INTO CLB (MaCLB, TenCLB, SoThanhVien)\nVALUES ('CLB04', 'Robotics Tre', 25);`,
+          c: `UPDATE CLB\nSET SoThanhVien = 32\nWHERE MaCLB = 'CLB04';`,
+          d: `DELETE FROM CLB\nWHERE MaCLB = 'CLB04';`
+        }
+      }
+    },
+
+    /* ==================== ĐỀ 04 ==================== */
+    {
+      id: 'de-04',
+      code: 'Đề 04',
+      title: 'Quản lí bảo trì phòng máy tính',
+      intro:
+        'Tổ Tin học xây dựng CSDL quan hệ quản lí thiết bị và lịch kiểm tra bảo trì các phòng máy thực hành gồm 3 bảng:',
+      tablesInfo: [
+        {
+          name: 'PHONGMAY',
+          sig: 'PHONGMAY(MaPhong, TenPhong, Tang, PhuTrach)',
+          desc: 'Lưu thông tin phòng máy (mỗi phòng có mã MaPhong duy nhất).'
+        },
+        {
+          name: 'THIETBI',
+          sig: 'THIETBI(MaTB, TenTB, SoLuong)',
+          desc: 'Lưu danh mục thiết bị phần cứng (mỗi thiết bị có mã MaTB duy nhất).'
+        },
+        {
+          name: 'BAOTRI',
+          sig: 'BAOTRI(MaPhong, MaTB, NgayKiemTra, TinhTrang)',
+          desc: 'Lưu lịch sử bảo trì theo từng phòng máy, từng thiết bị và ngày kiểm tra.'
+        }
+      ],
+      sampleTable: {
+        title: 'Bảng PHONGMAY (dữ liệu hiện có)',
+        cols: ['MaPhong', 'TenPhong', 'Tang', 'PhuTrach'],
+        rows: [
+          ['PM01', 'Phòng Máy 01', 'Tầng 2', 'Thầy Hoàng Nam'],
+          ['PM02', 'Phòng Máy 02', 'Tầng 2', 'Cô Thu Hà']
+        ]
+      },
+      plannedTables: [
+        { title: 'Cấu trúc dự kiến của bảng THIETBI', cols: ['MaTB', 'TenTB', 'SoLuong'] },
+        { title: 'Cấu trúc dự kiến của bảng BAOTRI', cols: ['MaPhong', 'MaTB', 'NgayKiemTra', 'TinhTrang'] }
+      ],
+      q1: {
+        items: [
+          {
+            label: 'a) Bảng PHONGMAY (0,25 điểm)',
+            options: ['MaPhong', 'TenPhong', 'Tang', 'PhuTrach'],
+            correct: 'MaPhong',
+            explain: 'MaPhong phân biệt duy nhất từng phòng máy.'
+          },
+          {
+            label: 'b) Bảng THIETBI (0,25 điểm)',
+            options: ['MaTB', 'TenTB', 'SoLuong'],
+            correct: 'MaTB',
+            explain: 'MaTB là mã định danh duy nhất của mỗi loại thiết bị.'
+          },
+          {
+            label: 'c) Bảng BAOTRI (0,25 điểm)',
+            options: [
+              'MaPhong',
+              'MaTB',
+              '(MaPhong, MaTB)',
+              '(MaPhong, MaTB, NgayKiemTra)',
+              'TinhTrang'
+            ],
+            correct: '(MaPhong, MaTB, NgayKiemTra)',
+            explain:
+              'Một thiết bị ở cùng phòng máy được kiểm tra nhiều ngày khác nhau -> khóa chính tổ hợp (MaPhong, MaTB, NgayKiemTra).'
+          }
+        ]
+      },
+      q2: {
+        childTable: 'BAOTRI',
+        aLabel: 'a) Khóa ngoại trong bảng BAOTRI (0,25 điểm)',
+        aOptions: [
+          'MaPhong và MaTB',
+          'MaPhong và NgayKiemTra',
+          'MaTB và TinhTrang',
+          'NgayKiemTra và TinhTrang'
+        ],
+        aCorrect: 'MaPhong và MaTB',
+        aExplain: 'BAOTRI có 2 khóa ngoại là MaPhong (tham chiếu PHONGMAY) và MaTB (tham chiếu THIETBI).',
+        childCols: ['MaPhong', 'MaTB', 'NgayKiemTra', 'TinhTrang'],
+        refTables: ['PHONGMAY', 'THIETBI', 'BAOTRI'],
+        refCols: ['MaPhong', 'TenPhong', 'MaTB', 'TenTB', 'NgayKiemTra', 'TinhTrang'],
+        expectedLinks: [
+          { childCol: 'MaPhong', refTable: 'PHONGMAY', refCol: 'MaPhong' },
+          { childCol: 'MaTB', refTable: 'THIETBI', refCol: 'MaTB' }
+        ]
+      },
+      q3: {
+        tableName: 'THIETBI',
+        cols: [
+          { name: 'MaTB', type: 'VARCHAR(10)', pk: true, notNull: true },
+          { name: 'TenTB', type: 'VARCHAR(50)', pk: false, notNull: true },
+          { name: 'SoLuong', type: 'INT', pk: false, notNull: false }
+        ],
+        targetRow: { MaTB: 'TB08', TenTB: 'May chieu HDMI', SoLuong: 4 },
+        decoyRow: { MaTB: 'TB01', TenTB: 'Man hinh 24 inch', SoLuong: 35 },
+        updateCol: 'SoLuong',
+        updateVal: 6,
+        prompts: {
+          a: 'a) Tạo bảng THIETBI: MaTB (VARCHAR(10), khóa chính), TenTB (VARCHAR(50), NOT NULL), SoLuong (INT) (0,25 điểm - tự gõ)',
+          b: "b) Thêm dòng vào THIETBI: MaTB = 'TB08', TenTB = 'May chieu HDMI', SoLuong = 4 (0,25 điểm - tự gõ)",
+          c: "c) Cập nhật dữ liệu: Đổi SoLuong của thiết bị có MaTB = 'TB08' thành 6 (0,25 điểm - tự gõ)",
+          d: "d) Xóa dữ liệu: Xóa dòng trong THIETBI có MaTB = 'TB08' (0,25 điểm - tự gõ)"
+        },
+        solutions: {
+          a: `CREATE TABLE THIETBI (\n  MaTB VARCHAR(10) PRIMARY KEY,\n  TenTB VARCHAR(50) NOT NULL,\n  SoLuong INT\n);`,
+          b: `INSERT INTO THIETBI (MaTB, TenTB, SoLuong)\nVALUES ('TB08', 'May chieu HDMI', 4);`,
+          c: `UPDATE THIETBI\nSET SoLuong = 6\nWHERE MaTB = 'TB08';`,
+          d: `DELETE FROM THIETBI\nWHERE MaTB = 'TB08';`
+        }
+      }
+    },
+
+    /* ==================== ĐỀ 05 ==================== */
+    {
+      id: 'de-05',
+      code: 'Đề 05',
+      title: 'Quản lí hội khỏe học đường',
+      intro:
+        'Ban tổ chức Hội khỏe Phù Đổng cấp trường xây dựng CSDL quan hệ quản lí vận động viên và kết quả thi đấu gồm 3 bảng:',
+      tablesInfo: [
+        {
+          name: 'VANDONGVIEN',
+          sig: 'VANDONGVIEN(MaVDV, HoTen, Lop, GioiTinh)',
+          desc: 'Lưu thông tin vận động viên (mỗi vận động viên có mã MaVDV duy nhất).'
+        },
+        {
+          name: 'MONTHIDAU',
+          sig: 'MONTHIDAU(MaMon, TenMon, SoLuot)',
+          desc: 'Lưu danh sách các môn thi đấu (mỗi môn có mã MaMon duy nhất).'
+        },
+        {
+          name: 'KETQUA',
+          sig: 'KETQUA(MaVDV, MaMon, VongThi, ThanhTich)',
+          desc: 'Lưu thành tích theo từng vận động viên, từng môn thi đấu và từng vòng thi.'
+        }
+      ],
+      sampleTable: {
+        title: 'Bảng VANDONGVIEN (dữ liệu hiện có)',
+        cols: ['MaVDV', 'HoTen', 'Lop', 'GioiTinh'],
+        rows: [
+          ['V01', 'Đỗ Minh Khang', '11A3', 'Nam'],
+          ['V02', 'Võ Ngọc Hân', '11A6', 'Nữ']
+        ]
+      },
+      plannedTables: [
+        { title: 'Cấu trúc dự kiến của bảng MONTHIDAU', cols: ['MaMon', 'TenMon', 'SoLuot'] },
+        { title: 'Cấu trúc dự kiến của bảng KETQUA', cols: ['MaVDV', 'MaMon', 'VongThi', 'ThanhTich'] }
+      ],
+      q1: {
+        items: [
+          {
+            label: 'a) Bảng VANDONGVIEN (0,25 điểm)',
+            options: ['MaVDV', 'HoTen', 'Lop', 'GioiTinh'],
+            correct: 'MaVDV',
+            explain: 'MaVDV định danh duy nhất mỗi vận động viên.'
+          },
+          {
+            label: 'b) Bảng MONTHIDAU (0,25 điểm)',
+            options: ['MaMon', 'TenMon', 'SoLuot'],
+            correct: 'MaMon',
+            explain: 'MaMon định danh duy nhất mỗi môn thi đấu.'
+          },
+          {
+            label: 'c) Bảng KETQUA (0,25 điểm)',
+            options: [
+              'MaVDV',
+              'MaMon',
+              '(MaVDV, MaMon)',
+              '(MaVDV, MaMon, VongThi)',
+              'ThanhTich'
+            ],
+            correct: '(MaVDV, MaMon, VongThi)',
+            explain:
+              'Một vận động viên thi một môn qua nhiều vòng đấu khác nhau -> khóa chính tổ hợp (MaVDV, MaMon, VongThi).'
+          }
+        ]
+      },
+      q2: {
+        childTable: 'KETQUA',
+        aLabel: 'a) Khóa ngoại trong bảng KETQUA (0,25 điểm)',
+        aOptions: [
+          'MaVDV và MaMon',
+          'MaVDV và VongThi',
+          'MaMon và ThanhTich',
+          'VongThi và ThanhTich'
+        ],
+        aCorrect: 'MaVDV và MaMon',
+        aExplain: 'KETQUA có 2 khóa ngoại là MaVDV (tham chiếu VANDONGVIEN) và MaMon (tham chiếu MONTHIDAU).',
+        childCols: ['MaVDV', 'MaMon', 'VongThi', 'ThanhTich'],
+        refTables: ['VANDONGVIEN', 'MONTHIDAU', 'KETQUA'],
+        refCols: ['MaVDV', 'HoTen', 'MaMon', 'TenMon', 'VongThi', 'ThanhTich'],
+        expectedLinks: [
+          { childCol: 'MaVDV', refTable: 'VANDONGVIEN', refCol: 'MaVDV' },
+          { childCol: 'MaMon', refTable: 'MONTHIDAU', refCol: 'MaMon' }
+        ]
+      },
+      q3: {
+        tableName: 'MONTHIDAU',
+        cols: [
+          { name: 'MaMon', type: 'VARCHAR(10)', pk: true, notNull: true },
+          { name: 'TenMon', type: 'VARCHAR(50)', pk: false, notNull: true },
+          { name: 'SoLuot', type: 'INT', pk: false, notNull: false }
+        ],
+        targetRow: { MaMon: 'M06', TenMon: 'Cau long don', SoLuot: 3 },
+        decoyRow: { MaMon: 'M01', TenMon: 'Chay 100m', SoLuot: 2 },
+        updateCol: 'SoLuot',
+        updateVal: 5,
+        prompts: {
+          a: 'a) Tạo bảng MONTHIDAU: MaMon (VARCHAR(10), khóa chính), TenMon (VARCHAR(50), NOT NULL), SoLuot (INT) (0,25 điểm - tự gõ)',
+          b: "b) Thêm dòng vào MONTHIDAU: MaMon = 'M06', TenMon = 'Cau long don', SoLuot = 3 (0,25 điểm - tự gõ)",
+          c: "c) Cập nhật dữ liệu: Đổi SoLuot của môn có MaMon = 'M06' thành 5 (0,25 điểm - tự gõ)",
+          d: "d) Xóa dữ liệu: Xóa dòng trong MONTHIDAU có MaMon = 'M06' (0,25 điểm - tự gõ)"
+        },
+        solutions: {
+          a: `CREATE TABLE MONTHIDAU (\n  MaMon VARCHAR(10) PRIMARY KEY,\n  TenMon VARCHAR(50) NOT NULL,\n  SoLuot INT\n);`,
+          b: `INSERT INTO MONTHIDAU (MaMon, TenMon, SoLuot)\nVALUES ('M06', 'Cau long don', 3);`,
+          c: `UPDATE MONTHIDAU\nSET SoLuot = 5\nWHERE MaMon = 'M06';`,
+          d: `DELETE FROM MONTHIDAU\nWHERE MaMon = 'M06';`
+        }
+      }
+    },
+
+    /* ==================== ĐỀ 06 — HƯỚNG DẪN TỪNG LI TỪNG TÍ ==================== */
+    {
+      id: 'de-06-guide',
+      code: 'Đề 06 · Hướng dẫn',
+      isGuided: true,
+      title: 'Hướng dẫn từng li từng tí — Quản lí bán hàng căng-tin',
+      intro:
+        'Đây là đề hướng dẫn từng bước (không giới hạn thời gian, không tính thoát tab). Học thuộc công thức ở Đề 06 này, bạn sẽ làm trọn 2,50/2,50 điểm cho tất cả Đề 01–05 và đề kiểm tra thật ngày mai! Xét CSDL căng-tin gồm 3 bảng:',
+      tablesInfo: [
+        {
+          name: 'KHACHHANG',
+          sig: 'KHACHHANG(MaKH, HoTen, Lop, SDT)',
+          desc: 'Lưu thông tin học sinh mua hàng (mỗi khách có mã MaKH duy nhất).'
+        },
+        {
+          name: 'SANPHAM',
+          sig: 'SANPHAM(MaSP, TenSP, DonGia)',
+          desc: 'Lưu danh mục đồ ăn/uống (mỗi sản phẩm có mã MaSP duy nhất).'
+        },
+        {
+          name: 'HOADON',
+          sig: 'HOADON(MaKH, MaSP, NgayMua, SoLuong)',
+          desc: 'Lưu lượt mua theo từng khách hàng, từng sản phẩm và ngày mua.'
+        }
+      ],
+      sampleTable: {
+        title: 'Bảng KHACHHANG (dữ liệu hiện có)',
+        cols: ['MaKH', 'HoTen', 'Lop', 'SDT'],
+        rows: [
+          ['KH01', 'Nguyễn Thảo My', '11A4', '0901234567'],
+          ['KH02', 'Lê Hoàng Phúc', '11A10', '0919876543']
+        ]
+      },
+      plannedTables: [
+        { title: 'Cấu trúc dự kiến của bảng SANPHAM', cols: ['MaSP', 'TenSP', 'DonGia'] },
+        { title: 'Cấu trúc dự kiến của bảng HOADON', cols: ['MaKH', 'MaSP', 'NgayMua', 'SoLuong'] }
+      ],
+      guideNotes: {
+        overview: [
+          'Nhìn 3 bảng trong MỌI đề thi, luôn có 2 bảng gốc (chứa mã định danh riêng: MaKH, MaSP) và 1 bảng liên kết ở cuối (chứa cả 2 mã đó + 1 cột thời điểm/đợt + 1 cột số liệu).',
+          'Bảng 1 & Bảng 2: Đề ghi "mỗi ... có mã Ma... duy nhất" -> cột Ma... đứng đầu CHẮC CHẮN là Khóa chính.',
+          'Bảng 3 (bảng liên kết): Chứa 2 mã của bảng 1 & 2 -> đó là 2 Khóa ngoại. Còn Khóa chính của bảng 3 là bộ 3 cột (MãBảng1, MãBảng2, CộtThờiĐiểm/Đợt) — KHÔNG chọn cột số liệu cuối cùng (như SoLuong, DiemSo, TinhTrang...).'
+        ],
+        q1: [
+          'Câu 1a (Bảng KHACHHANG): Đề nói rõ "mỗi khách có mã MaKH duy nhất" -> chọn ngay MaKH.',
+          'Câu 1b (Bảng SANPHAM): Đề nói rõ "mỗi sản phẩm có mã MaSP duy nhất" -> chọn ngay MaSP.',
+          'Câu 1c (Bảng HOADON — dễ sai nhất!): Một khách hàng KH01 có thể mua sản phẩm SP01 vào ngày 10/12 rồi ngày 11/12 lại mua tiếp SP01. Nếu chỉ lấy (MaKH, MaSP) sẽ bị TRÙNG. Vì vậy phải gộp thêm NgayMua thành khóa chính tổ hợp 3 cột: (MaKH, MaSP, NgayMua). Áp dụng y hệt cho Đề 01–05: (MaNhom, MaDA, DotBaoCao), (MaDG, MaSach, NgayMuon), (MaHS, MaCLB, HocKi)...'
+        ],
+        q2a: 'Mẹo chọn Câu 2a: Bảng thứ 3 (HOADON) mượn khóa chính của Bảng 1 (MaKH) và Bảng 2 (MaSP) để liên kết -> 2 khóa ngoại luôn là "MaKH và MaSP". Không bao giờ chọn NgayMua hay SoLuong làm khóa ngoại.',
+        q2bc: [
+          'Mẹo điền 3 ô liên kết tham chiếu (Câu 2b & 2c):',
+          '• Ô 1 (Trường ở HOADON): Chọn 1 trong 2 khóa ngoại vừa tìm ở 2a (lần 1 chọn MaKH, lần 2 chọn MaSP).',
+          '• Ô 2 (Bảng tham chiếu): Hỏi "Cột mã này là khóa chính của bảng gốc nào?" -> MaKH thuộc bảng KHACHHANG; MaSP thuộc bảng SANPHAM.',
+          '• Ô 3 (Trường tham chiếu): Chọn đúng tên cột khóa chính ở bảng gốc (thường trùng tên với Ô 1: MaKH hoặc MaSP).',
+          '• Kiểm tra nhanh bằng dòng xem trước: HOADON.MaKH → KHACHHANG.MaKH và HOADON.MaSP → SANPHAM.MaSP. Thứ tự câu 2b và 2c đảo ngược cho nhau vẫn được chấm đúng!'
+        ],
+        q3: {
+          a: {
+            formula: 'CREATE TABLE <TenBang> (\n  <Cot1> <Kieu1> PRIMARY KEY,\n  <Cot2> <Kieu2> NOT NULL,\n  <Cot3> <Kieu3>\n);',
+            steps: [
+              'Bước 1: Gõ "CREATE TABLE SANPHAM (" — tên bảng khớp đúng đề bài.',
+              'Bước 2: Liệt kê từng cột theo mẫu: TenCot KieuDuLieu RangBuoc, cách nhau bằng dấu phẩy (,). Cụ thể: MaSP VARCHAR(10) PRIMARY KEY, rồi xuống dòng TenSP VARCHAR(50) NOT NULL, rồi xuống dòng DonGia INT.',
+              'Bước 3: Cột CUỐI CÙNG (DonGia INT) KHÔNG có dấu phẩy phía sau! Đóng ngoặc và chấm phẩy: );',
+              'Lỗi hay mất điểm: Sai chính tả VARCHAR / PRIMARY KEY / NOT NULL, hoặc dư dấu phẩy ở dòng cuối cùng.'
+            ]
+          },
+          b: {
+            formula: "INSERT INTO <TenBang> (<Cot1>, <Cot2>, <Cot3>)\nVALUES ('<Chuoi1>', '<Chuoi2>', <So3>);",
+            steps: [
+              'Bước 1: Gõ "INSERT INTO SANPHAM (MaSP, TenSP, DonGia)" — liệt kê đúng thứ tự 3 cột của bảng.',
+              'Bước 2: Xuống dòng gõ "VALUES (" rồi điền 3 giá trị theo đúng thứ tự cột.',
+              "Bước 3: QUY TẮC NHÁY ĐƠN: Cột kiểu chữ (VARCHAR) bắt buộc bọc trong dấu nháy đơn: 'SP04', 'Tra sua tran chau'. Cột kiểu số (INT) viết thẳng con số KHÔNG có nháy: 20000.",
+              'Bước 4: Đóng ngoặc và chấm phẩy );'
+            ]
+          },
+          c: {
+            formula: "UPDATE <TenBang>\nSET <CotCanSua> = <GiaTriMoi>\nWHERE <CotKhoaChinh> = '<MaCanSua>';",
+            steps: [
+              'Bước 1: Gõ "UPDATE SANPHAM" — tên bảng cần sửa dữ liệu.',
+              'Bước 2: Gõ "SET DonGia = 25000" — cột muốn đổi và giá trị mới (số không cần nháy đơn; nếu là chữ mới bọc nháy đơn).',
+              "Bước 3: BẮT BUỘC có dòng điều kiện: WHERE MaSP = 'SP04'; (nếu quên WHERE, hệ thống sẽ sửa giá của TẤT CẢ sản phẩm trong bảng và bị 0 điểm!)."
+            ]
+          },
+          d: {
+            formula: "DELETE FROM <TenBang>\nWHERE <CotKhoaChinh> = '<MaCanXoa>';",
+            steps: [
+              'Bước 1: Gõ đúng từ khóa "DELETE FROM SANPHAM" (chú ý: KHÔNG viết DELETE TABLE hay DROP TABLE).',
+              "Bước 2: BẮT BUỘC có dòng điều kiện: WHERE MaSP = 'SP04'; (quên WHERE sẽ xóa sạch toàn bộ dữ liệu bảng và bị 0 điểm!)."
+            ]
+          }
+        }
+      },
+      q1: {
+        items: [
+          {
+            label: 'a) Bảng KHACHHANG (0,25 điểm)',
+            options: ['MaKH', 'HoTen', 'Lop', 'SDT'],
+            correct: 'MaKH',
+            explain: 'MaKH định danh duy nhất mỗi khách hàng.'
+          },
+          {
+            label: 'b) Bảng SANPHAM (0,25 điểm)',
+            options: ['MaSP', 'TenSP', 'DonGia'],
+            correct: 'MaSP',
+            explain: 'MaSP định danh duy nhất mỗi sản phẩm.'
+          },
+          {
+            label: 'c) Bảng HOADON (0,25 điểm)',
+            options: [
+              'MaKH',
+              'MaSP',
+              '(MaKH, MaSP)',
+              '(MaKH, MaSP, NgayMua)',
+              'SoLuong'
+            ],
+            correct: '(MaKH, MaSP, NgayMua)',
+            explain:
+              'Một khách có thể mua cùng một sản phẩm vào nhiều ngày khác nhau -> cần khóa chính tổ hợp 3 cột (MaKH, MaSP, NgayMua).'
+          }
+        ]
+      },
+      q2: {
+        childTable: 'HOADON',
+        aLabel: 'a) Khóa ngoại trong bảng HOADON (0,25 điểm)',
+        aOptions: [
+          'MaKH và MaSP',
+          'MaKH và NgayMua',
+          'MaSP và SoLuong',
+          'NgayMua và SoLuong'
+        ],
+        aCorrect: 'MaKH và MaSP',
+        aExplain: 'HOADON có 2 khóa ngoại là MaKH (tham chiếu KHACHHANG) và MaSP (tham chiếu SANPHAM).',
+        childCols: ['MaKH', 'MaSP', 'NgayMua', 'SoLuong'],
+        refTables: ['KHACHHANG', 'SANPHAM', 'HOADON'],
+        refCols: ['MaKH', 'HoTen', 'MaSP', 'TenSP', 'NgayMua', 'SoLuong'],
+        expectedLinks: [
+          { childCol: 'MaKH', refTable: 'KHACHHANG', refCol: 'MaKH' },
+          { childCol: 'MaSP', refTable: 'SANPHAM', refCol: 'MaSP' }
+        ]
+      },
+      q3: {
+        tableName: 'SANPHAM',
+        cols: [
+          { name: 'MaSP', type: 'VARCHAR(10)', pk: true, notNull: true },
+          { name: 'TenSP', type: 'VARCHAR(50)', pk: false, notNull: true },
+          { name: 'DonGia', type: 'INT', pk: false, notNull: false }
+        ],
+        targetRow: { MaSP: 'SP04', TenSP: 'Tra sua tran chau', DonGia: 20000 },
+        decoyRow: { MaSP: 'SP01', TenSP: 'Banh mi trung', DonGia: 15000 },
+        updateCol: 'DonGia',
+        updateVal: 25000,
+        prompts: {
+          a: 'a) Tạo bảng SANPHAM: MaSP (VARCHAR(10), khóa chính), TenSP (VARCHAR(50), NOT NULL), DonGia (INT) (0,25 điểm - tự gõ)',
+          b: "b) Thêm dòng vào SANPHAM: MaSP = 'SP04', TenSP = 'Tra sua tran chau', DonGia = 20000 (0,25 điểm - tự gõ)",
+          c: "c) Cập nhật dữ liệu: Đổi DonGia của sản phẩm có MaSP = 'SP04' thành 25000 (0,25 điểm - tự gõ)",
+          d: "d) Xóa dữ liệu: Xóa dòng trong SANPHAM có MaSP = 'SP04' (0,25 điểm - tự gõ)"
+        },
+        solutions: {
+          a: `CREATE TABLE SANPHAM (\n  MaSP VARCHAR(10) PRIMARY KEY,\n  TenSP VARCHAR(50) NOT NULL,\n  DonGia INT\n);`,
+          b: `INSERT INTO SANPHAM (MaSP, TenSP, DonGia)\nVALUES ('SP04', 'Tra sua tran chau', 20000);`,
+          c: `UPDATE SANPHAM\nSET DonGia = 25000\nWHERE MaSP = 'SP04';`,
+          d: `DELETE FROM SANPHAM\nWHERE MaSP = 'SP04';`
+        }
+      }
+    }
+  ];
+
+  global.PRACTICE_EXAMS = PRACTICE_EXAMS;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+
+/**
+ * Ứng dụng Kiểm tra Thực hành CSDL & SQL (15 phút — Không trắc nghiệm — Tối đa 2 lần thoát tab)
+ */
+(function () {
+  'use strict';
+
+  const DURATION_SECONDS = 15 * 60;
+  const MAX_TAB_SWITCHES = 2;
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function pad2(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function formatTimer(sec) {
+    const s = Math.max(0, sec);
+    return `${pad2(Math.floor(s / 60))}:${pad2(s % 60)}`;
+  }
+
+  function formatNowTime() {
+    const d = new Date();
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
+  }
+
+  function normalizeSql(raw) {
+    return String(raw || '')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .trim();
+  }
+
+  function stripDiacriticsLower(s) {
+    return String(s ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .trim()
+      .toLowerCase();
+  }
+
+  function formatScore(num) {
+    return num.toFixed(2).replace('.', ',');
+  }
+
+  const state = {
+    examId: PRACTICE_EXAMS[0].id,
+    status: 'idle', // 'idle' | 'running' | 'submitted'
+    secondsLeft: DURATION_SECONDS,
+    timerId: null,
+    startedAt: null,
+    submittedAt: null,
+    submitReason: 'Nộp bài ôn tập',
+    tabSwitches: 0,
+    tabEvents: [],
+    isAway: false,
+    lastLeaveTs: 0,
+    answers: null,
+    grading: null,
+    guideLiveChecks: {}
+  };
+
+  function getExam() {
+    return PRACTICE_EXAMS.find((e) => e.id === state.examId) || PRACTICE_EXAMS[0];
+  }
+
+  function isGuidedExam() {
+    return Boolean(getExam().isGuided);
+  }
+
+  function createEmptyAnswers() {
+    return {
+      q1: ['', '', ''],
+      q2a: '',
+      q2b: { col: '', table: '', refCol: '' },
+      q2c: { col: '', table: '', refCol: '' },
+      q3: { a: '', b: '', c: '', d: '' }
+    };
+  }
+
+  /* ==================== TIMER & ANTI-TAB-SWITCH ==================== */
+  function updateMonitorUI() {
+    const timerEl = document.getElementById('timer-display');
+    const timerPill = document.getElementById('timer-pill');
+    const tabEl = document.getElementById('tab-display');
+    const tabPill = document.getElementById('tab-pill');
+
+    timerPill.classList.remove('warn', 'danger', 'guide-mode');
+    tabPill.classList.remove('warn', 'danger', 'guide-mode');
+
+    if (isGuidedExam()) {
+      timerEl.textContent = 'Tự do';
+      tabEl.textContent = 'Hướng dẫn';
+      timerPill.classList.add('guide-mode');
+      tabPill.classList.add('guide-mode');
+      return;
+    }
+
+    timerEl.textContent = formatTimer(state.secondsLeft);
+    if (state.status === 'running') {
+      if (state.secondsLeft <= 120) timerPill.classList.add('danger');
+      else if (state.secondsLeft <= 300) timerPill.classList.add('warn');
+    }
+
+    tabEl.textContent = `${state.tabSwitches} / ${MAX_TAB_SWITCHES}`;
+    if (state.tabSwitches === 1) tabPill.classList.add('warn');
+    else if (state.tabSwitches >= MAX_TAB_SWITCHES) tabPill.classList.add('danger');
+  }
+
+  function showTabWarning(html) {
+    const bar = document.getElementById('tab-warning-bar');
+    document.getElementById('tab-warning-text').innerHTML = html;
+    bar.classList.remove('hidden');
+  }
+
+  function hideTabWarning() {
+    document.getElementById('tab-warning-bar').classList.add('hidden');
+  }
+
+  function recordTabLeave(trigger) {
+    if (state.status !== 'running' || isGuidedExam()) return;
+    const now = Date.now();
+    // Chống đếm trùng khi blur và visibilitychange kích hoạt cùng lúc
+    if (state.isAway || now - state.lastLeaveTs < 1200) return;
+
+    state.isAway = true;
+    state.lastLeaveTs = now;
+    state.tabSwitches += 1;
+    const stamp = formatNowTime();
+    state.tabEvents.push({ count: state.tabSwitches, time: stamp, trigger });
+    updateMonitorUI();
+
+    if (state.tabSwitches === 1) {
+      showTabWarning(
+        `Cảnh báo lần 1/${MAX_TAB_SWITCHES} (${stamp}): Em vừa rời khỏi trang làm bài. Chỉ được phép thoát tab tối đa ${MAX_TAB_SWITCHES} lần!`
+      );
+    } else if (state.tabSwitches === MAX_TAB_SWITCHES) {
+      showTabWarning(
+        `Cảnh báo cuối (${MAX_TAB_SWITCHES}/${MAX_TAB_SWITCHES} — ${stamp}): Em đã dùng hết số lần thoát tab cho phép. Rời khỏi trang thêm 1 lần nữa hệ thống sẽ TỰ ĐỘNG NỘP BÀI!`
+      );
+    } else if (state.tabSwitches > MAX_TAB_SWITCHES) {
+      showTabWarning(
+        `Vi phạm quy chế (${state.tabSwitches}/${MAX_TAB_SWITCHES} — ${stamp}): Đã vượt quá số lần thoát tab tối đa. Hệ thống tự động khóa và nộp bài!`
+      );
+      submitExam(`Tự động nộp bài do vượt quá giới hạn thoát tab (${state.tabSwitches}/${MAX_TAB_SWITCHES} lần)`);
+    }
+  }
+
+  function handleReturnFocus() {
+    state.isAway = false;
+  }
+
+  function stopTimer() {
+    if (state.timerId) {
+      clearInterval(state.timerId);
+      state.timerId = null;
+    }
+  }
+
+  function startTimer() {
+    stopTimer();
+    state.timerId = setInterval(() => {
+      if (state.status !== 'running') {
+        stopTimer();
+        return;
+      }
+      state.secondsLeft -= 1;
+      updateMonitorUI();
+      if (state.secondsLeft <= 0) {
+        stopTimer();
+        submitExam('Hết giờ 15 phút — Hệ thống tự động nộp bài');
+      }
+    }, 1000);
+  }
+
+  /* ==================== SQL GRADING ENGINE ==================== */
+  function buildSeedCreateSql(q3) {
+    const colDefs = q3.cols.map((c) => {
+      const parts = [c.name, c.type];
+      if (c.pk) parts.push('PRIMARY KEY');
+      else if (c.notNull) parts.push('NOT NULL');
+      return parts.join(' ');
+    });
+    return `CREATE TABLE ${q3.tableName} (${colDefs.join(', ')});`;
+  }
+
+  function buildInsertRowSql(tableName, cols, rowObj) {
+    const vals = cols.map((c) => {
+      const v = rowObj[c.name];
+      return typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
+    });
+    return `INSERT INTO ${tableName} (${cols.map((c) => c.name).join(', ')}) VALUES (${vals.join(', ')});`;
+  }
+
+  function gradeSqlPartA(q3, rawSql) {
+    const sql = normalizeSql(rawSql);
+    if (!sql) return { pass: false, msg: 'Chưa nhập câu lệnh CREATE TABLE.' };
+    const db = new MiniSQL();
+    const res = db.execute(sql);
+    if (!res.ok) return { pass: false, msg: `Lỗi cú pháp SQL: ${res.error}` };
+
+    const tKey = Object.keys(db.tables).find((k) => k.toLowerCase() === q3.tableName.toLowerCase());
+    if (!tKey) return { pass: false, msg: `Chưa tạo đúng bảng tên "${q3.tableName}".` };
+
+    const tbl = db.tables[tKey];
+    for (const reqCol of q3.cols) {
+      const found = tbl.columns.find((c) => c.name.toLowerCase() === reqCol.name.toLowerCase());
+      if (!found) return { pass: false, msg: `Thiếu cột "${reqCol.name}" trong bảng ${q3.tableName}.` };
+      if (reqCol.pk && !found.primaryKey) {
+        return { pass: false, msg: `Cột "${reqCol.name}" chưa được khai báo PRIMARY KEY.` };
+      }
+      if (reqCol.notNull && !found.notNull) {
+        return { pass: false, msg: `Cột "${reqCol.name}" chưa có ràng buộc NOT NULL.` };
+      }
+      const reqBaseType = reqCol.type.split('(')[0].toUpperCase();
+      const gotBaseType = found.type.split('(')[0].toUpperCase();
+      const typeOk =
+        gotBaseType === reqBaseType ||
+        (reqBaseType === 'VARCHAR' && ['NVARCHAR', 'CHAR', 'TEXT'].includes(gotBaseType)) ||
+        (reqBaseType === 'INT' && ['INTEGER', 'SMALLINT', 'BIGINT'].includes(gotBaseType));
+      if (!typeOk) {
+        return { pass: false, msg: `Cột "${reqCol.name}" cần kiểu ${reqCol.type} (đang khai báo ${found.type}).` };
+      }
+    }
+    return { pass: true, msg: `Tạo bảng ${q3.tableName} đúng cấu trúc, khóa chính và ràng buộc NOT NULL.` };
+  }
+
+  function gradeSqlPartB(q3, rawSql) {
+    const sql = normalizeSql(rawSql);
+    if (!sql) return { pass: false, msg: 'Chưa nhập câu lệnh INSERT INTO.' };
+    if (!/^INSERT\s+INTO/i.test(sql)) {
+      return { pass: false, msg: 'Cần dùng câu lệnh INSERT INTO ... VALUES (...).' };
+    }
+
+    const db = new MiniSQL();
+    db.execute(buildSeedCreateSql(q3));
+    const res = db.execute(sql);
+    if (!res.ok) return { pass: false, msg: `Lỗi thực thi INSERT: ${res.error}` };
+
+    const tbl = db.tables[q3.tableName];
+    if (!tbl || tbl.rows.length < 1) {
+      return { pass: false, msg: `Chưa thêm được dòng nào vào bảng ${q3.tableName}.` };
+    }
+
+    const matched = tbl.rows.some((row) =>
+      q3.cols.every((c) => {
+        const expected = q3.targetRow[c.name];
+        const actual = row[c.name];
+        if (typeof expected === 'number') return Number(actual) === expected;
+        return stripDiacriticsLower(actual) === stripDiacriticsLower(expected);
+      })
+    );
+
+    if (!matched) {
+      return { pass: false, msg: 'Giá trị các cột vừa chèn chưa khớp đúng yêu cầu đề bài.' };
+    }
+    return { pass: true, msg: `Đã thêm chính xác bản ghi vào bảng ${q3.tableName}.` };
+  }
+
+  function gradeSqlPartC(q3, rawSql) {
+    const sql = normalizeSql(rawSql);
+    if (!sql) return { pass: false, msg: 'Chưa nhập câu lệnh UPDATE.' };
+    if (!/^UPDATE\s+/i.test(sql)) return { pass: false, msg: 'Cần sử dụng câu lệnh UPDATE ... SET ... WHERE ....' };
+
+    const pkName = q3.cols.find((c) => c.pk).name;
+    const db = new MiniSQL();
+    db.execute(buildSeedCreateSql(q3));
+    db.execute(buildInsertRowSql(q3.tableName, q3.cols, q3.decoyRow));
+    db.execute(buildInsertRowSql(q3.tableName, q3.cols, q3.targetRow));
+
+    const res = db.execute(sql);
+    if (!res.ok) return { pass: false, msg: `Lỗi thực thi UPDATE: ${res.error}` };
+
+    const tbl = db.tables[q3.tableName];
+    const targetAfter = tbl.rows.find((r) => String(r[pkName]).toLowerCase() === String(q3.targetRow[pkName]).toLowerCase());
+    const decoyAfter = tbl.rows.find((r) => String(r[pkName]).toLowerCase() === String(q3.decoyRow[pkName]).toLowerCase());
+
+    if (!targetAfter || Number(targetAfter[q3.updateCol]) !== q3.updateVal) {
+      return {
+        pass: false,
+        msg: `Giá trị ${q3.updateCol} của bản ghi ${q3.targetRow[pkName]} chưa được cập nhật thành ${q3.updateVal}.`
+      };
+    }
+    if (decoyAfter && Number(decoyAfter[q3.updateCol]) !== q3.decoyRow[q3.updateCol]) {
+      return {
+        pass: false,
+        msg: `Thiếu hoặc sai điều kiện WHERE nên đã sửa nhầm cả các dòng khác trong bảng!`
+      };
+    }
+    return { pass: true, msg: `Cập nhật chính xác ${q3.updateCol} = ${q3.updateVal} cho đúng bản ghi mục tiêu.` };
+  }
+
+  function gradeSqlPartD(q3, rawSql) {
+    const sql = normalizeSql(rawSql);
+    if (!sql) return { pass: false, msg: 'Chưa nhập câu lệnh DELETE FROM.' };
+    if (!/^DELETE\s+FROM/i.test(sql)) return { pass: false, msg: 'Cần dùng câu lệnh DELETE FROM ... WHERE ....' };
+
+    const pkName = q3.cols.find((c) => c.pk).name;
+    const db = new MiniSQL();
+    db.execute(buildSeedCreateSql(q3));
+    db.execute(buildInsertRowSql(q3.tableName, q3.cols, q3.decoyRow));
+    db.execute(buildInsertRowSql(q3.tableName, q3.cols, q3.targetRow));
+
+    const res = db.execute(sql);
+    if (!res.ok) return { pass: false, msg: `Lỗi thực thi DELETE: ${res.error}` };
+
+    const tbl = db.tables[q3.tableName];
+    const targetStillThere = tbl.rows.some(
+      (r) => String(r[pkName]).toLowerCase() === String(q3.targetRow[pkName]).toLowerCase()
+    );
+    const decoyStillThere = tbl.rows.some(
+      (r) => String(r[pkName]).toLowerCase() === String(q3.decoyRow[pkName]).toLowerCase()
+    );
+
+    if (targetStillThere) {
+      return { pass: false, msg: `Dòng có ${pkName} = '${q3.targetRow[pkName]}' vẫn chưa bị xóa.` };
+    }
+    if (!decoyStillThere) {
+      return { pass: false, msg: `Thiếu điều kiện WHERE nên đã xóa sạch toàn bộ bảng!` };
+    }
+    return { pass: true, msg: `Xóa đúng duy nhất dòng có ${pkName} = '${q3.targetRow[pkName]}'.` };
+  }
+
+  function gradeExam() {
+    const ex = getExam();
+    const a = state.answers;
+    const items = [];
+
+    // Câu 1 (3 ý × 0,25 = 0,75)
+    const q1Results = ex.q1.items.map((item, idx) => {
+      const pass = a.q1[idx] === item.correct;
+      items.push({
+        label: `Câu 1${String.fromCharCode(97 + idx)} — ${item.label.replace(/^[a-c]\)\s*/, '')}`,
+        pass,
+        points: pass ? 0.25 : 0,
+        detail: pass ? 'Đúng' : `Chọn "${a.q1[idx] || 'trống'}" · Đáp án: ${item.correct}`
+      });
+      return { pass, expected: item.correct, explain: item.explain };
+    });
+
+    // Câu 2a (0,25)
+    const q2aPass = a.q2a === ex.q2.aCorrect;
+    items.push({
+      label: `Câu 2a — Khóa ngoại bảng ${ex.q2.childTable}`,
+      pass: q2aPass,
+      points: q2aPass ? 0.25 : 0,
+      detail: q2aPass ? 'Đúng' : `Chọn "${a.q2a || 'trống'}" · Đáp án: ${ex.q2.aCorrect}`
+    });
+
+    // Câu 2b & 2c (chấp nhận mọi thứ tự giữa 2 liên kết hợp lệ không trùng nhau)
+    const linkSig = (l) => `${l.col}|${l.table}|${l.refCol}`;
+    const expectedSigs = ex.q2.expectedLinks.map((l) => `${l.childCol}|${l.refTable}|${l.refCol}`);
+
+    const bSig = linkSig(a.q2b);
+    const cSig = linkSig(a.q2c);
+    const q2bPass = expectedSigs.includes(bSig);
+    const q2cPass = expectedSigs.includes(cSig) && cSig !== bSig;
+
+    items.push({
+      label: 'Câu 2b — Liên kết tham chiếu thứ nhất',
+      pass: q2bPass,
+      points: q2bPass ? 0.25 : 0,
+      detail: q2bPass ? 'Đúng' : `Chưa đúng (Ví dụ: ${ex.q2.childTable}.${ex.q2.expectedLinks[0].childCol} → ${ex.q2.expectedLinks[0].refTable}.${ex.q2.expectedLinks[0].refCol})`
+    });
+    items.push({
+      label: 'Câu 2c — Liên kết tham chiếu thứ hai',
+      pass: q2cPass,
+      points: q2cPass ? 0.25 : 0,
+      detail: q2cPass
+        ? 'Đúng'
+        : cSig === bSig && q2bPass
+        ? 'Trùng với liên kết thứ nhất — cần chọn khóa ngoại còn lại!'
+        : `Chưa đúng (Ví dụ: ${ex.q2.childTable}.${ex.q2.expectedLinks[1].childCol} → ${ex.q2.expectedLinks[1].refTable}.${ex.q2.expectedLinks[1].refCol})`
+    });
+
+    // Câu 3 (4 ý × 0,25 = 1,00)
+    const r3a = gradeSqlPartA(ex.q3, a.q3.a);
+    const r3b = gradeSqlPartB(ex.q3, a.q3.b);
+    const r3c = gradeSqlPartC(ex.q3, a.q3.c);
+    const r3d = gradeSqlPartD(ex.q3, a.q3.d);
+
+    [
+      { key: '3a', name: 'CREATE TABLE', r: r3a },
+      { key: '3b', name: 'INSERT INTO', r: r3b },
+      { key: '3c', name: 'UPDATE ... SET ... WHERE', r: r3c },
+      { key: '3d', name: 'DELETE FROM ... WHERE', r: r3d }
+    ].forEach((x) => {
+      items.push({
+        label: `Câu ${x.key} — ${x.name}`,
+        pass: x.r.pass,
+        points: x.r.pass ? 0.25 : 0,
+        detail: x.r.msg
+      });
+    });
+
+    const total = items.reduce((sum, it) => sum + it.points, 0);
+    return {
+      total,
+      maxTotal: 2.5,
+      q1Results,
+      q2aPass,
+      q2bPass,
+      q2cPass,
+      q3Results: { a: r3a, b: r3b, c: r3c, d: r3d },
+      items
+    };
+  }
+
+  /* ==================== ACTIONS ==================== */
+  function startExam() {
+    if (state.status === 'running') return;
+    state.status = 'running';
+    state.secondsLeft = DURATION_SECONDS;
+    state.startedAt = formatNowTime();
+    state.submittedAt = null;
+    state.submitReason = isGuidedExam() ? 'Hoàn thành Đề 06 (Hướng dẫn)' : 'Nộp bài ôn tập';
+    state.tabSwitches = 0;
+    state.tabEvents = [];
+    state.isAway = false;
+    state.lastLeaveTs = 0;
+    state.answers = createEmptyAnswers();
+    state.grading = null;
+    state.guideLiveChecks = {};
+    hideTabWarning();
+
+    updateMonitorUI();
+    renderAll();
+    if (!isGuidedExam()) startTimer();
+  }
+
+  function submitExam(reason) {
+    if (state.status !== 'running') return;
+    stopTimer();
+    state.status = 'submitted';
+    state.submittedAt = formatNowTime();
+    state.submitReason = reason || 'Nộp bài ôn tập';
+    state.grading = gradeExam();
+
+    updateMonitorUI();
+    renderAll();
+    const resEl = document.getElementById('result-summary');
+    if (resEl) resEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function resetExam(newExamId) {
+    stopTimer();
+    if (newExamId) state.examId = newExamId;
+    state.secondsLeft = DURATION_SECONDS;
+    state.startedAt = isGuidedExam() ? formatNowTime() : null;
+    state.submittedAt = null;
+    state.tabSwitches = 0;
+    state.tabEvents = [];
+    state.isAway = false;
+    state.answers = createEmptyAnswers();
+    state.grading = null;
+    state.guideLiveChecks = {};
+    // Đề 06 (Hướng dẫn) mở khóa sẵn để học sinh thực hành ngay lập tức
+    state.status = isGuidedExam() ? 'running' : 'idle';
+    hideTabWarning();
+
+    window.PracticeExamBridge = {
+      getContext() {
+        return {
+          exam: getExam(),
+          status: state.status,
+          answers: state.answers,
+          grading: state.grading,
+          isGuided: isGuidedExam()
+        };
+      }
+    };
+
+    updateMonitorUI();
+    renderAll();
+  }
+
+  function downloadReport() {
+    if (state.status !== 'submitted' || !state.grading) return;
+    const ex = getExam();
+    const g = state.grading;
+    const name = document.getElementById('student-name').value.trim() || '(Chưa nhập họ tên)';
+    const cls = document.getElementById('student-class').value.trim() || '(Chưa nhập lớp)';
+    const elapsed = DURATION_SECONDS - state.secondsLeft;
+
+    const lines = [
+      'BIÊN BẢN BÀI KIỂM TRA THỰC HÀNH TIN HỌC 11 (B13 & B14)',
+      '======================================================',
+      `Họ và tên       : ${name}`,
+      `Lớp             : ${cls}`,
+      `Đề thực hành    : ${ex.code} — ${ex.title}`,
+      `Bắt đầu / Nộp   : ${state.startedAt || '--'} -> ${state.submittedAt || '--'} (Thời gian làm: ${formatTimer(elapsed)})`,
+      `Trạng thái nộp  : ${state.submitReason}`,
+      `Số lần thoát tab: ${state.tabSwitches} / ${MAX_TAB_SWITCHES} (tối đa)`,
+      ...(state.tabEvents.length
+        ? state.tabEvents.map((ev) => `  - Lần ${ev.count} lúc ${ev.time} (${ev.trigger})`)
+        : ['  - Không vi phạm thoát tab']),
+      '',
+      `TỔNG ĐIỂM       : ${formatScore(g.total)} / ${formatScore(g.maxTotal)} điểm`,
+      '',
+      'CHI TIẾT CHẤM ĐIỂM:',
+      ...g.items.map(
+        (it) => `[${it.pass ? 'ĐÚNG +0,25đ' : 'SAI  +0,00đ'}] ${it.label} — ${it.detail}`
+      ),
+      '',
+      'BÀI LÀM CÂU 3 (SQL TỰ GÕ):',
+      '--- 3a (CREATE TABLE) ---',
+      state.answers.q3.a || '(Trống)',
+      '--- 3b (INSERT INTO) ---',
+      state.answers.q3.b || '(Trống)',
+      '--- 3c (UPDATE) ---',
+      state.answers.q3.c || '(Trống)',
+      '--- 3d (DELETE FROM) ---',
+      state.answers.q3.d || '(Trống)'
+    ];
+
+    const blob = new Blob([lines.join('\r\n')], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const safeName = stripDiacriticsLower(name).replace(/[^a-z0-9]+/g, '_') || 'hocsinh';
+    a.href = url;
+    a.download = `BienBan_TH_SQL_${ex.id}_${safeName}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  /* ==================== RENDERING ==================== */
+  function renderExamSelector() {
+    const wrap = document.getElementById('exam-selector');
+    const locked = state.status === 'running' && !isGuidedExam();
+    wrap.innerHTML = PRACTICE_EXAMS.map(
+      (ex) =>
+        `<button type="button" class="exam-chip ${ex.isGuided ? 'guide-chip' : ''} ${
+          ex.id === state.examId ? 'active' : ''
+        }" data-ex="${ex.id}" ${locked ? 'disabled' : ''}>${esc(ex.code)}</button>`
+    ).join('');
+
+    wrap.querySelectorAll('.exam-chip').forEach((btn) => {
+      btn.addEventListener('click', () => resetExam(btn.dataset.ex));
+    });
+
+    const startBtn = document.getElementById('btn-start');
+    const randBtn = document.getElementById('btn-random');
+    const nameIn = document.getElementById('student-name');
+    const classIn = document.getElementById('student-class');
+
+    if (isGuidedExam()) {
+      startBtn.textContent = 'Đang ở chế độ Hướng dẫn';
+      startBtn.disabled = true;
+      randBtn.disabled = false;
+      nameIn.disabled = false;
+      classIn.disabled = false;
+    } else if (state.status === 'running') {
+      startBtn.textContent = 'Đang làm bài...';
+      startBtn.disabled = true;
+      randBtn.disabled = true;
+      nameIn.disabled = true;
+      classIn.disabled = true;
+    } else {
+      startBtn.textContent = state.status === 'submitted' ? 'Bắt đầu lượt mới (15 phút)' : 'Bắt đầu ôn tập (15 phút)';
+      startBtn.disabled = false;
+      randBtn.disabled = false;
+      nameIn.disabled = false;
+      classIn.disabled = false;
+    }
+
+    document.getElementById('btn-submit').disabled = state.status !== 'running';
+    document.getElementById('btn-download').disabled = state.status !== 'submitted';
+  }
+
+  function renderProblemStatement() {
+    const ex = getExam();
+    const lockNote =
+      state.status === 'idle'
+        ? `<div class="paper-lock-note">Nhập <strong>Họ và tên</strong>, <strong>Lớp</strong> rồi nhấn <strong>"Bắt đầu ôn tập (15 phút)"</strong> ở trên để mở khóa bài làm, chạy đồng hồ đếm ngược 15:00 và kích hoạt bộ đếm thoát tab (tối đa 2 lần).</div>`
+        : '';
+
+    const sampleRows = ex.sampleTable.rows
+      .map((row) => `<tr>${row.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`)
+      .join('');
+
+    const plannedHtml = ex.plannedTables
+      .map(
+        (pt) => `
+          <div class="tbl-caption">${esc(pt.title)}</div>
+          <div class="tbl-scroll">
+            <table class="exam-table">
+              <thead><tr>${pt.cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+              <tbody><tr>${pt.cols.map(() => '<td class="blank-cell"></td>').join('')}</tr></tbody>
+            </table>
+          </div>
+        `
+      )
+      .join('');
+
+    const guideOverviewHtml = ex.isGuided && ex.guideNotes
+      ? `
+        <div class="guide-box">
+          <div class="guide-box-title">Mẹo đọc đề 30 giây áp dụng cho TẤT CẢ Đề 01–05 và đề thật</div>
+          <ul class="guide-steps">
+            ${ex.guideNotes.overview.map((s) => `<li>${esc(s)}</li>`).join('')}
+          </ul>
+        </div>
+      `
+      : '';
+
+    document.getElementById('problem-statement').innerHTML = `
+      ${lockNote}
+      <div class="sec-header">
+        <div class="sec-title-wrap">
+          <span class="q-badge">${ex.isGuided ? 'Đề hướng dẫn' : 'Đề bài'}</span>
+          <h2 class="sec-title">${esc(ex.title)} (${esc(ex.code)})</h2>
+        </div>
+      </div>
+      <p>${esc(ex.intro)}</p>
+      <div class="schema-bullets">
+        ${ex.tablesInfo
+          .map((t) => `<div>• <strong>${esc(t.sig)}:</strong> ${esc(t.desc)}</div>`)
+          .join('')}
+      </div>
+      ${guideOverviewHtml}
+      <div class="tbl-caption">${esc(ex.sampleTable.title)}</div>
+      <div class="tbl-scroll">
+        <table class="exam-table">
+          <thead><tr>${ex.sampleTable.cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead>
+          <tbody>${sampleRows}</tbody>
+        </table>
+      </div>
+      ${plannedHtml}
+    `;
+  }
+
+  function renderQ1() {
+    const ex = getExam();
+    const a = state.answers;
+    const disabled = state.status !== 'running';
+    const g = state.grading;
+
+    const html = ex.q1.items
+      .map((item, idx) => {
+        const val = a.q1[idx];
+        let cls = 'exam-select';
+        if (g) cls += g.q1Results[idx].pass ? ' correct' : ' wrong';
+        return `
+          <div class="q-field">
+            <label class="q-field-label" for="q1-${idx}">${esc(item.label)}</label>
+            <select id="q1-${idx}" class="${cls}" data-q1="${idx}" ${disabled ? 'disabled' : ''}>
+              <option value="">-- Chọn khóa chính --</option>
+              ${item.options
+                .map((opt) => `<option value="${esc(opt)}" ${val === opt ? 'selected' : ''}>${esc(opt)}</option>`)
+                .join('')}
+            </select>
+            ${
+              g
+                ? `<div class="inline-feedback ${g.q1Results[idx].pass ? 'ok' : 'err'}">${
+                    g.q1Results[idx].pass ? '✓ Đúng (+0,25đ). ' : `✕ Đáp án: <strong>${esc(item.correct)}</strong>. `
+                  }${esc(item.explain)}</div>`
+                : ''
+            }
+          </div>
+        `;
+      })
+      .join('');
+
+    const guideQ1 = ex.isGuided && ex.guideNotes
+      ? `
+        <div class="guide-box">
+          <div class="guide-box-title">Hướng dẫn từng bước làm Câu 1 (Khóa chính)</div>
+          <ul class="guide-steps">
+            ${ex.guideNotes.q1.map((s) => `<li>${esc(s)}</li>`).join('')}
+          </ul>
+        </div>
+      `
+      : '';
+
+    const sec = document.getElementById('section-q1');
+    sec.innerHTML = `
+      <div class="sec-header">
+        <div class="sec-title-wrap">
+          <span class="q-badge">Câu 1</span>
+          <h2 class="sec-title">Khóa chính (B13, NB)</h2>
+        </div>
+        <span class="sec-points">0,75 điểm</span>
+      </div>
+      ${guideQ1}
+      <div class="q1-grid">${html}</div>
+    `;
+
+    sec.querySelectorAll('select[data-q1]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        state.answers.q1[Number(sel.dataset.q1)] = sel.value;
+      });
+    });
+  }
+
+  function renderFkPreviewText(childTable, obj) {
+    const left = `${childTable}.${obj.col || '?'}`;
+    const right = `${obj.table || '?'}.${obj.refCol || '?'}`;
+    return `${left} → ${right}`;
+  }
+
+  function renderQ2() {
+    const ex = getExam();
+    const q2 = ex.q2;
+    const a = state.answers;
+    const disabled = state.status !== 'running';
+    const g = state.grading;
+
+    const aCls = g ? (g.q2aPass ? 'exam-select correct' : 'exam-select wrong') : 'exam-select';
+
+    function renderTriple(partKey, heading, hint, passState) {
+      const obj = a[partKey];
+      const previewCls =
+        g ? (passState ? 'fk-preview-line is-ok' : 'fk-preview-line is-err') : 'fk-preview-line';
+
+      return `
+        <div class="q2-block">
+          <div class="q-field-label">${esc(heading)}</div>
+          <div class="q2-sub-hint">${esc(hint)}</div>
+          <div class="fk-triple-grid">
+            <div class="q-field">
+              <label class="small muted" for="${partKey}-col">Trường ở ${esc(q2.childTable)}</label>
+              <select id="${partKey}-col" class="exam-select" data-fk-part="${partKey}" data-fk-field="col" ${
+        disabled ? 'disabled' : ''
+      }>
+                <option value="">-- Chọn trường --</option>
+                ${q2.childCols.map((c) => `<option value="${esc(c)}" ${obj.col === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="q-field">
+              <label class="small muted" for="${partKey}-table">Bảng tham chiếu</label>
+              <select id="${partKey}-table" class="exam-select" data-fk-part="${partKey}" data-fk-field="table" ${
+        disabled ? 'disabled' : ''
+      }>
+                <option value="">-- Chọn bảng --</option>
+                ${q2.refTables.map((t) => `<option value="${esc(t)}" ${obj.table === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="q-field">
+              <label class="small muted" for="${partKey}-refcol">Trường tham chiếu</label>
+              <select id="${partKey}-refcol" class="exam-select" data-fk-part="${partKey}" data-fk-field="refCol" ${
+        disabled ? 'disabled' : ''
+      }>
+                <option value="">-- Chọn khóa chính --</option>
+                ${q2.refCols.map((c) => `<option value="${esc(c)}" ${obj.refCol === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+          <div class="${previewCls}" id="preview-${partKey}">${esc(renderFkPreviewText(q2.childTable, obj))}</div>
+        </div>
+      `;
+    }
+
+    const guideQ2a = ex.isGuided && ex.guideNotes
+      ? `<div class="guide-box"><div class="guide-box-title">Hướng dẫn Câu 2a</div><div>${esc(ex.guideNotes.q2a)}</div></div>`
+      : '';
+
+    const guideQ2bc = ex.isGuided && ex.guideNotes
+      ? `
+        <div class="guide-box">
+          <div class="guide-box-title">Hướng dẫn Câu 2b &amp; 2c (Ghép 3 ô liên kết tham chiếu)</div>
+          <ul class="guide-steps">
+            ${ex.guideNotes.q2bc.map((s) => `<li>${esc(s)}</li>`).join('')}
+          </ul>
+        </div>
+      `
+      : '';
+
+    const sec = document.getElementById('section-q2');
+    sec.innerHTML = `
+      <div class="sec-header">
+        <div class="sec-title-wrap">
+          <span class="q-badge">Câu 2</span>
+          <h2 class="sec-title">Khóa ngoại &amp; Tham chiếu (B13, TH)</h2>
+        </div>
+        <span class="sec-points">0,75 điểm</span>
+      </div>
+
+      ${guideQ2a}
+
+      <div class="q2-block">
+        <label class="q-field-label" for="q2a-sel" style="display:block;margin-bottom:6px;">${esc(q2.aLabel)}</label>
+        <select id="q2a-sel" class="${aCls}" ${disabled ? 'disabled' : ''}>
+          <option value="">-- Chọn các trường khóa ngoại --</option>
+          ${q2.aOptions.map((o) => `<option value="${esc(o)}" ${a.q2a === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}
+        </select>
+        ${
+          g
+            ? `<div class="inline-feedback ${g.q2aPass ? 'ok' : 'err'}">${
+                g.q2aPass ? '✓ Đúng (+0,25đ). ' : `✕ Đáp án: <strong>${esc(q2.aCorrect)}</strong>. `
+              }${esc(q2.aExplain)}</div>`
+            : ''
+        }
+      </div>
+
+      ${guideQ2bc}
+
+      ${renderTriple(
+        'q2b',
+        'b) Liên kết tham chiếu thứ nhất (0,25 điểm)',
+        `Tự chọn trường ở ${q2.childTable}, bảng tham chiếu và trường khóa chính tương ứng.`,
+        g ? g.q2bPass : false
+      )}
+
+      ${renderTriple(
+        'q2c',
+        'c) Liên kết tham chiếu thứ hai (0,25 điểm)',
+        `Tự chọn khóa ngoại còn lại ở ${q2.childTable}, bảng tham chiếu và trường khóa chính tương ứng.`,
+        g ? g.q2cPass : false
+      )}
+    `;
+
+    document.getElementById('q2a-sel').addEventListener('change', (e) => {
+      state.answers.q2a = e.target.value;
+    });
+
+    sec.querySelectorAll('select[data-fk-part]').forEach((sel) => {
+      sel.addEventListener('change', () => {
+        const part = sel.dataset.fkPart;
+        const field = sel.dataset.fkField;
+        state.answers[part][field] = sel.value;
+        document.getElementById(`preview-${part}`).textContent = renderFkPreviewText(q2.childTable, state.answers[part]);
+      });
+    });
+  }
+
+  function renderQ3() {
+    const ex = getExam();
+    const q3 = ex.q3;
+    const a = state.answers.q3;
+    const disabled = state.status !== 'running';
+    const g = state.grading;
+
+    const keys = ['a', 'b', 'c', 'd'];
+
+    const itemsHtml = keys
+      .map((k) => {
+        const res = g ? g.q3Results[k] : null;
+        const liveRes = !g && ex.isGuided ? state.guideLiveChecks[k] : null;
+        const shownRes = res || liveRes;
+        const cls = shownRes ? (shownRes.pass ? 'sql-textarea correct' : 'sql-textarea wrong') : 'sql-textarea';
+        const gInfo = ex.isGuided && ex.guideNotes ? ex.guideNotes.q3[k] : null;
+
+        const guideBlock = gInfo
+          ? `
+            <div class="guide-box">
+              <div class="guide-box-title">Công thức chuẩn &amp; Cách viết từng dòng cho Câu 3${k}</div>
+              <pre class="guide-formula"><code>${esc(gInfo.formula)}</code></pre>
+              <ul class="guide-steps">
+                ${gInfo.steps.map((st) => `<li>${esc(st)}</li>`).join('')}
+              </ul>
+            </div>
+          `
+          : '';
+
+        const guideTools =
+          ex.isGuided && !disabled
+            ? `
+              <div class="guide-sql-tools">
+                <button type="button" class="btn btn-dark btn-mini" data-guide-check="${k}">Kiểm tra riêng câu 3${k}</button>
+                <button type="button" class="btn btn-outline btn-mini" data-guide-fill="${k}">Điền câu mẫu 3${k} để xem</button>
+              </div>
+            `
+            : '';
+
+        return `
+          <div class="sql-item">
+            <label class="sql-prompt" for="sql-${k}" style="display:block;">${esc(q3.prompts[k])}</label>
+            ${guideBlock}
+            <textarea
+              id="sql-${k}"
+              class="${cls}"
+              data-sql-key="${k}"
+              spellcheck="false"
+              ${disabled ? 'disabled' : ''}
+            >${esc(a[k])}</textarea>
+            ${guideTools}
+            ${
+              shownRes
+                ? `<div class="inline-feedback ${shownRes.pass ? 'ok' : 'err'}">
+                    <strong>${shownRes.pass ? '✓ Đúng (+0,25đ):' : '✕ Chưa đạt:'}</strong> ${esc(shownRes.msg)}
+                    ${!shownRes.pass ? `<pre><code>${esc(q3.solutions[k])}</code></pre>` : ''}
+                  </div>`
+                : ''
+            }
+          </div>
+        `;
+      })
+      .join('');
+
+    const sec = document.getElementById('section-q3');
+    sec.innerHTML = `
+      <div class="sec-header">
+        <div class="sec-title-wrap">
+          <span class="q-badge q-badge-sql">Câu 3</span>
+          <h2 class="sec-title">Câu lệnh SQL (B14, VD)</h2>
+        </div>
+        <span class="sec-points">1,00 điểm</span>
+      </div>
+      ${itemsHtml}
+    `;
+
+    sec.querySelectorAll('textarea[data-sql-key]').forEach((ta) => {
+      ta.addEventListener('input', () => {
+        state.answers.q3[ta.dataset.sqlKey] = ta.value;
+      });
+      ta.addEventListener('keydown', (e) => {
+        if (e.key === 'Tab') {
+          e.preventDefault();
+          const start = ta.selectionStart;
+          const end = ta.selectionEnd;
+          ta.value = ta.value.slice(0, start) + '  ' + ta.value.slice(end);
+          ta.selectionStart = ta.selectionEnd = start + 2;
+          state.answers.q3[ta.dataset.sqlKey] = ta.value;
+        }
+      });
+    });
+
+    sec.querySelectorAll('button[data-guide-check]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.guideCheck;
+        const graders = { a: gradeSqlPartA, b: gradeSqlPartB, c: gradeSqlPartC, d: gradeSqlPartD };
+        state.guideLiveChecks[k] = graders[k](q3, state.answers.q3[k]);
+        renderQ3();
+      });
+    });
+
+    sec.querySelectorAll('button[data-guide-fill]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.guideFill;
+        state.answers.q3[k] = q3.solutions[k];
+        const graders = { a: gradeSqlPartA, b: gradeSqlPartB, c: gradeSqlPartC, d: gradeSqlPartD };
+        state.guideLiveChecks[k] = graders[k](q3, state.answers.q3[k]);
+        renderQ3();
+      });
+    });
+  }
+
+  function renderResult() {
+    const sumEl = document.getElementById('result-summary');
+    const detEl = document.getElementById('result-detail');
+
+    if (state.status !== 'submitted' || !state.grading) {
+      sumEl.classList.add('hidden');
+      detEl.classList.add('hidden');
+      return;
+    }
+
+    const g = state.grading;
+    const name = document.getElementById('student-name').value.trim() || 'Thí sinh ôn tập';
+    const cls = document.getElementById('student-class').value.trim();
+    const who = cls ? `${name} - Lớp ${cls}` : name;
+
+    sumEl.classList.remove('hidden');
+    sumEl.innerHTML = `
+      <div>
+        <div class="small muted">Kết quả ôn tập</div>
+        <div class="score-main">${formatScore(g.total)} / ${formatScore(g.maxTotal)} điểm</div>
+      </div>
+      <div class="result-meta">
+        <div><strong>${esc(who)}</strong> | ${esc(state.submitReason)}</div>
+        <div class="small muted">Thoát tab ghi nhận: <strong>${state.tabSwitches} / ${MAX_TAB_SWITCHES} lần</strong> · Thời gian làm: ${formatTimer(
+      DURATION_SECONDS - state.secondsLeft
+    )}</div>
+      </div>
+    `;
+
+    detEl.classList.remove('hidden');
+    detEl.innerHTML = `
+      <h3>Bảng tổng hợp chấm chi tiết</h3>
+      <ul class="detail-list">
+        ${g.items
+          .map(
+            (it) => `
+              <li class="${it.pass ? 'ok' : 'err'}">
+                <span><strong>${esc(it.label)}:</strong> ${esc(it.detail)}</span>
+                <strong>${it.pass ? '+0,25đ' : '0,00đ'}</strong>
+              </li>
+            `
+          )
+          .join('')}
+      </ul>
+    `;
+  }
+
+  function renderAll() {
+    renderExamSelector();
+    renderProblemStatement();
+    renderQ1();
+    renderQ2();
+    renderQ3();
+    renderResult();
+    if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function' && typeof CustomEvent === 'function') {
+      window.dispatchEvent(new CustomEvent('practice:updated'));
+    }
+  }
+
+  /* ==================== INIT ==================== */
+  function init() {
+    state.answers = createEmptyAnswers();
+
+    document.getElementById('btn-start').addEventListener('click', startExam);
+    document.getElementById('btn-submit').addEventListener('click', () => {
+      submitExam('Nộp bài ôn tập.');
+    });
+    document.getElementById('btn-retry').addEventListener('click', () => resetExam(state.examId));
+    document.getElementById('btn-download').addEventListener('click', downloadReport);
+    document.getElementById('btn-dismiss-warning').addEventListener('click', hideTabWarning);
+
+    document.getElementById('btn-random').addEventListener('click', () => {
+      const timedExams = PRACTICE_EXAMS.filter((e) => !e.isGuided && e.id !== state.examId);
+      const next = timedExams[Math.floor(Math.random() * timedExams.length)];
+      resetExam(next.id);
+    });
+
+    // Theo dõi thoát tab / rời cửa sổ trình duyệt
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) recordTabLeave('Chuyển tab / thu nhỏ cửa sổ');
+      else handleReturnFocus();
+    });
+
+    window.addEventListener('blur', () => {
+      recordTabLeave('Rời khỏi cửa sổ trình duyệt');
+    });
+
+    window.addEventListener('focus', handleReturnFocus);
+
+    window.PracticeExamBridge = {
+      getContext() {
+        return {
+          exam: getExam(),
+          status: state.status,
+          answers: state.answers,
+          grading: state.grading,
+          isGuided: isGuidedExam()
+        };
+      }
+    };
+
+    updateMonitorUI();
+    renderAll();
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+})();
+
+
+/**
+ * Trợ lí AI soi lỗi SQL & CSDL — chạy 100% cục bộ trên trình duyệt (không cần API key,
+ * hoạt động offline và trên GitHub Pages cho mọi học sinh).
+ *
+ * Bảo vệ tính nghiêm túc khi thi 15 phút:
+ * - Khi đang trong lượt làm bài 15 phút (status === 'running' && !isGuided):
+ *   KHÔNG tiết lộ đáp án đúng của đề hiện tại; chỉ hướng dẫn cú pháp chung và kiểm tra lỗi cú pháp thuần.
+ * - Khi ở Đề 06 · Hướng dẫn hoặc sau khi đã Nộp bài (status === 'submitted'):
+ *   Soi chi tiết từng lỗi sai ở Câu 1, Câu 2, Câu 3 và gợi ý cách sửa từng dòng.
+ */
+(function (global) {
+  'use strict';
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function normalizeSql(raw) {
+    return String(raw || '')
+      .replace(/[\u2018\u2019]/g, "'")
+      .replace(/[\u201C\u201D]/g, '"')
+      .trim();
+  }
+
+  function stripDiacriticsLower(s) {
+    return String(s ?? '')
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/Đ/g, 'D')
+      .trim()
+      .toLowerCase();
+  }
+
+  function countChar(str, ch) {
+    let n = 0;
+    let inSingle = false;
+    for (let i = 0; i < str.length; i++) {
+      const c = str[i];
+      if (c === "'") inSingle = !inSingle;
+      else if (!inSingle && c === ch) n++;
+    }
+    return n;
+  }
+
+  function detectSyntaxOnlyIssues(sql) {
+    const issues = [];
+    const upper = sql.toUpperCase();
+
+    // Unbalanced parentheses
+    const openP = countChar(sql, '(');
+    const closeP = countChar(sql, ')');
+    if (openP !== closeP) {
+      issues.push(
+        `Ngoặc đơn chưa cân bằng: đang có ${openP} dấu "(" nhưng ${closeP} dấu ")". Kiểm tra lại cặp ngoặc mở/đóng.`
+      );
+    }
+
+    // Trailing comma before closing paren
+    if (/,\s*\)/.test(sql)) {
+      issues.push(
+        'Dư dấu phẩy (,) ngay trước dấu đóng ngoặc ")". Ở dòng cột hoặc giá trị cuối cùng không được đặt dấu phẩy phía sau.'
+      );
+    }
+
+    // Common keyword typos
+    if (/\bCREAT\s+TABLE\b/i.test(sql)) {
+      issues.push('Sai chính tả từ khóa: "CREAT TABLE" → phải viết đúng là "CREATE TABLE".');
+    }
+    if (/\bPRYMARY\b|\bPRIMERY\b/i.test(sql)) {
+      issues.push('Sai chính tả: viết đúng là "PRIMARY KEY".');
+    }
+    if (/\bPRIMARYKEY\b/i.test(sql)) {
+      issues.push('Thiếu dấu cách: "PRIMARYKEY" → phải tách thành "PRIMARY KEY".');
+    }
+    if (/\bNOTNULL\b/i.test(sql)) {
+      issues.push('Thiếu dấu cách: "NOTNULL" → phải tách thành "NOT NULL".');
+    }
+    if (/\bVACHAR\b|\bVARCHA\b|\bVARCAR\b/i.test(sql)) {
+      issues.push('Sai chính tả kiểu dữ liệu: phải viết đúng là "VARCHAR(...)".');
+    }
+    if (/\bVALUE\s*\(/i.test(sql) && !/\bVALUES\s*\(/i.test(sql)) {
+      issues.push('Sai từ khóa: "VALUE (" → trong INSERT INTO phải có chữ S: "VALUES (".');
+    }
+    if (/^INSERT\s+(?!INTO\b)/i.test(sql)) {
+      issues.push('Thiếu từ khóa "INTO": cú pháp đúng là "INSERT INTO TenBang (...) VALUES (...);".');
+    }
+    if (/^UPDATE\s+TABLE\b/i.test(sql)) {
+      issues.push('Sai cú pháp "UPDATE TABLE" (thừa chữ TABLE) → cú pháp đúng là "UPDATE TenBang SET ... WHERE ...;".');
+    }
+    if (/^DELETE\s+TABLE\b/i.test(sql)) {
+      issues.push('Sai cú pháp: "DELETE TABLE" không hợp lệ để xóa dòng → phải dùng "DELETE FROM TenBang WHERE ...;".');
+    }
+    if (/^DROP\s+TABLE\b/i.test(sql)) {
+      issues.push('Cẩn thận! "DROP TABLE" dùng để xóa CẢ BẢNG (mất luôn cấu trúc cột). Để xóa 1 dòng dữ liệu phải dùng "DELETE FROM TenBang WHERE ...;".');
+    }
+    if (/^DELETE\s+(?!FROM\b|\*)/i.test(sql)) {
+      issues.push('Thiếu từ khóa "FROM": cú pháp đúng là "DELETE FROM TenBang WHERE ...;".');
+    }
+
+    // Odd single quotes check
+    const singleQuoteCount = (sql.match(/'/g) || []).length;
+    if (singleQuoteCount % 2 !== 0) {
+      issues.push('Số lượng dấu nháy đơn (\') đang bị lẻ — có chuỗi chữ chưa đóng dấu nháy đơn.');
+    }
+
+    // Missing comma between column lines in CREATE TABLE
+    if (/^CREATE\s+TABLE/i.test(upper)) {
+      const m = sql.match(/\(([\s\S]*)\)/);
+      if (m) {
+        const lines = m[1]
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter(Boolean);
+        for (let i = 0; i < lines.length - 1; i++) {
+          if (!lines[i].endsWith(',') && !lines[i].endsWith('(')) {
+            issues.push(`Có vẻ thiếu dấu phẩy (,) ở cuối dòng: "${lines[i]}".`);
+          }
+        }
+      }
+    }
+
+    return issues;
+  }
+
+  function detectMissingQuotesInValues(sql, q3) {
+    const issues = [];
+    const vm = sql.match(/VALUES\s*\(([\s\S]*?)\)\s*;?$/i);
+    if (vm) {
+      const parts = vm[1].split(',').map((p) => p.trim());
+      if (q3 && q3.cols && parts.length !== q3.cols.length && !/\(([^)]+)\)\s*VALUES/i.test(sql)) {
+        issues.push(`Số lượng giá trị trong VALUES (${parts.length}) không khớp số cột của bảng (${q3.cols.length}).`);
+      }
+      parts.forEach((p, idx) => {
+        if (!p) return;
+        const isQuoted = (p.startsWith("'") && p.endsWith("'")) || (p.startsWith('"') && p.endsWith('"'));
+        const isNum = /^[+-]?\d+(\.\d+)?$/.test(p);
+        const isNull = /^NULL$/i.test(p);
+        if (!isQuoted && !isNum && !isNull) {
+          issues.push(
+            `Giá trị thứ ${idx + 1} (${p}) là chữ nên cần đặt trong cặp dấu nháy đơn: '${p}'.`
+          );
+        }
+      });
+    }
+
+    const whereMatch = sql.match(/WHERE\s+[A-Za-z0-9_]+\s*=\s*([^;\s)]+)/i);
+    if (whereMatch) {
+      const rhs = whereMatch[1].trim();
+      const isQuoted = (rhs.startsWith("'") && rhs.endsWith("'")) || (rhs.startsWith('"') && rhs.endsWith('"'));
+      const isNum = /^[+-]?\d+(\.\d+)?$/.test(rhs);
+      if (!isQuoted && !isNum && !/^NULL$/i.test(rhs)) {
+        issues.push(`Trong điều kiện WHERE, mã chữ ${rhs} cần bọc trong dấu nháy đơn: '${rhs}'.`);
+      }
+    }
+    return issues;
+  }
+
+  function inferKindFromSql(sql) {
+    const s = sql.trim().toUpperCase();
+    if (/^(CREATE|CREAT)\s+TABLE/.test(s)) return 'a';
+    if (/^INSERT\b/.test(s)) return 'b';
+    if (/^UPDATE\b/.test(s)) return 'c';
+    if (/^(DELETE|DROP)\b/.test(s)) return 'd';
+    return null;
+  }
+
+  function buildSeedCreateSql(q3) {
+    const colDefs = q3.cols.map((c) => {
+      const parts = [c.name, c.type];
+      if (c.pk) parts.push('PRIMARY KEY');
+      else if (c.notNull) parts.push('NOT NULL');
+      return parts.join(' ');
+    });
+    return `CREATE TABLE ${q3.tableName} (${colDefs.join(', ')});`;
+  }
+
+  function buildInsertRowSql(tableName, cols, rowObj) {
+    const vals = cols.map((c) => {
+      const v = rowObj[c.name];
+      return typeof v === 'number' ? String(v) : `'${String(v).replace(/'/g, "''")}'`;
+    });
+    return `INSERT INTO ${tableName} (${cols.map((c) => c.name).join(', ')}) VALUES (${vals.join(', ')});`;
+  }
+
+  function diagnoseSqlStatement(kind, rawSql, q3, revealSolution) {
+    const sql = normalizeSql(rawSql);
+    const labelMap = {
+      a: 'Câu 3a (CREATE TABLE)',
+      b: 'Câu 3b (INSERT INTO)',
+      c: 'Câu 3c (UPDATE)',
+      d: 'Câu 3d (DELETE FROM)'
+    };
+    const title = labelMap[kind] || 'Câu lệnh SQL';
+
+    if (!sql) {
+      return {
+        ok: false,
+        title,
+        issues: ['Ô này đang để trống — chưa có câu lệnh SQL để kiểm tra.'],
+        solution: revealSolution && q3 && q3.solutions ? q3.solutions[kind] : null
+      };
+    }
+
+    const issues = detectSyntaxOnlyIssues(sql);
+
+    // Kind-specific structural checks
+    if (kind === 'a') {
+      if (!/^CREATE\s+TABLE/i.test(sql) && !/^CREAT\s+TABLE/i.test(sql)) {
+        issues.push('Câu 3a cần bắt đầu bằng "CREATE TABLE <TenBang> (...)".');
+      }
+      if (revealSolution && q3) {
+        const tableRegex = new RegExp(`^CREAT(?:E)?\\s+TABLE\\s+${q3.tableName}\\b`, 'i');
+        if (!tableRegex.test(sql)) {
+          issues.push(`Tên bảng cần là "${q3.tableName}" (khớp chính xác đề bài).`);
+        }
+        q3.cols.forEach((col) => {
+          const colRegex = new RegExp(`\\b${col.name}\\b`, 'i');
+          if (!colRegex.test(sql)) {
+            issues.push(`Thiếu cột "${col.name}" (kiểu ${col.type}).`);
+          }
+          if (col.pk && !/\bPRIMARY\s+KEY\b/i.test(sql)) {
+            issues.push(`Chưa khai báo khóa chính "PRIMARY KEY" cho cột "${col.name}".`);
+          }
+          if (col.notNull && !col.pk && !/\bNOT\s+NULL\b/i.test(sql)) {
+            issues.push(`Chưa thêm ràng buộc "NOT NULL" cho cột "${col.name}".`);
+          }
+        });
+      }
+    } else if (kind === 'b') {
+      issues.push(...detectMissingQuotesInValues(sql, revealSolution ? q3 : null));
+      if (!/\bVALUES\s*\(/i.test(sql) && !/\bVALUE\s*\(/i.test(sql)) {
+        issues.push('Thiếu từ khóa "VALUES (...)" trong câu lệnh INSERT INTO.');
+      }
+    } else if (kind === 'c') {
+      if (!/\bSET\b/i.test(sql)) {
+        issues.push('Thiếu từ khóa "SET" để chỉ định cột cần đổi giá trị (ví dụ: SET Cot = GiaTri).');
+      }
+      if (!/\bWHERE\b/i.test(sql)) {
+        issues.push('Thiếu mệnh đề "WHERE" — nếu không có WHERE, lệnh UPDATE sẽ sửa nhầm TẤT CẢ các dòng trong bảng!');
+      }
+      issues.push(...detectMissingQuotesInValues(sql, null));
+    } else if (kind === 'd') {
+      if (!/\bWHERE\b/i.test(sql)) {
+        issues.push('Thiếu mệnh đề "WHERE" — nếu không có WHERE, lệnh DELETE FROM sẽ xóa SẠCH toàn bộ dữ liệu trong bảng!');
+      }
+      issues.push(...detectMissingQuotesInValues(sql, null));
+    }
+
+    // Run against MiniSQL for exact runtime error detection when safe to check semantics
+    if (revealSolution && q3 && typeof MiniSQL === 'function') {
+      const db = new MiniSQL();
+      if (kind !== 'a') {
+        db.execute(buildSeedCreateSql(q3));
+        if (kind === 'c' || kind === 'd') {
+          db.execute(buildInsertRowSql(q3.tableName, q3.cols, q3.decoyRow));
+          db.execute(buildInsertRowSql(q3.tableName, q3.cols, q3.targetRow));
+        }
+      }
+      const res = db.execute(sql);
+      if (!res.ok) {
+        if (!issues.some((x) => x.includes(res.error))) {
+          issues.push(`Lỗi khi chạy thử bằng MiniSQL: ${res.error}`);
+        }
+      } else if (kind === 'b') {
+        const tbl = db.tables[q3.tableName];
+        const matched =
+          tbl &&
+          tbl.rows.some((row) =>
+            q3.cols.every((c) => {
+              const expected = q3.targetRow[c.name];
+              const actual = row[c.name];
+              if (typeof expected === 'number') return Number(actual) === expected;
+              return stripDiacriticsLower(actual) === stripDiacriticsLower(expected);
+            })
+          );
+        if (!matched && issues.length === 0) {
+          issues.push(
+            'Cú pháp chạy được nhưng giá trị các cột chưa khớp đúng yêu cầu đề bài. Kiểm tra lại mã, tên (không sai chính tả) và con số.'
+          );
+        }
+      } else if (kind === 'c') {
+        const pkName = q3.cols.find((c) => c.pk).name;
+        const tbl = db.tables[q3.tableName];
+        const targetAfter = tbl.rows.find(
+          (r) => String(r[pkName]).toLowerCase() === String(q3.targetRow[pkName]).toLowerCase()
+        );
+        const decoyAfter = tbl.rows.find(
+          (r) => String(r[pkName]).toLowerCase() === String(q3.decoyRow[pkName]).toLowerCase()
+        );
+        if (decoyAfter && Number(decoyAfter[q3.updateCol]) !== q3.decoyRow[q3.updateCol]) {
+          issues.push('Cảnh báo: điều kiện WHERE bị sai hoặc thiếu nên đã cập nhật nhầm cả dòng khác.');
+        } else if (!targetAfter || Number(targetAfter[q3.updateCol]) !== q3.updateVal) {
+          issues.push(
+            `Giá trị "${q3.updateCol}" của dòng ${pkName} = '${q3.targetRow[pkName]}' chưa đổi thành ${q3.updateVal}.`
+          );
+        }
+      } else if (kind === 'd') {
+        const pkName = q3.cols.find((c) => c.pk).name;
+        const tbl = db.tables[q3.tableName];
+        const targetStill = tbl.rows.some(
+          (r) => String(r[pkName]).toLowerCase() === String(q3.targetRow[pkName]).toLowerCase()
+        );
+        const decoyStill = tbl.rows.some(
+          (r) => String(r[pkName]).toLowerCase() === String(q3.decoyRow[pkName]).toLowerCase()
+        );
+        if (targetStill) {
+          issues.push(`Dòng có ${pkName} = '${q3.targetRow[pkName]}' vẫn chưa bị xóa — kiểm tra lại điều kiện WHERE.`);
+        } else if (!decoyStill) {
+          issues.push('Đã xóa mất cả các dòng khác trong bảng — kiểm tra lại điều kiện WHERE.');
+        }
+      }
+    }
+
+    // Deduplicate issues
+    const uniqueIssues = [...new Set(issues)];
+    const ok = uniqueIssues.length === 0;
+    return {
+      ok,
+      title,
+      issues: ok ? ['Không phát hiện lỗi! Câu lệnh đã đúng cú pháp và đáp ứng yêu cầu.'] : uniqueIssues,
+      solution: !ok && revealSolution && q3 && q3.solutions ? q3.solutions[kind] : null
+    };
+  }
+
+  function formatDiagHtml(diag) {
+    const header = diag.ok
+      ? `<strong>✓ ${esc(diag.title)}</strong>`
+      : `<strong>⚠ ${esc(diag.title)} (${diag.issues.length} điểm cần sửa)</strong>`;
+    const list = `<ul class="ai-list">${diag.issues.map((i) => `<li>${esc(i)}</li>`).join('')}</ul>`;
+    const sol = diag.solution
+      ? `<div class="ai-sol-label">Câu mẫu tham khảo:</div><pre><code>${esc(diag.solution)}</code></pre>`
+      : '';
+    return `${header}${list}${sol}`;
+  }
+
+  function diagnoseFullExam(ctx) {
+    if (!ctx || !ctx.exam) {
+      return 'Chưa tải được dữ liệu đề bài để soi lỗi.';
+    }
+    const { exam, answers, status, isGuided } = ctx;
+    const allowReveal = isGuided || status === 'submitted';
+
+    if (!allowReveal) {
+      return [
+        '<strong>Chế độ thi 15 phút đang chạy</strong> — để giữ công bằng mình không lộ đáp án hay soi toàn bộ bài trước khi nộp.',
+        'Bạn vẫn có thể:',
+        '• Dán 1 câu SQL vào ô chat này để mình soi <em>lỗi cú pháp chung</em> (dư dấu phẩy, thiếu nháy đơn, sai chính tả từ khóa…).',
+        '• Hỏi quy tắc chung như: <em>"vai trò khóa chính"</em>, <em>"lỗi thiếu WHERE"</em>, <em>"tóm tắt 4 lệnh SQL"</em>.',
+        '• Hoặc chuyển sang <strong>Đề 06 · Hướng dẫn</strong> / nộp bài xong để mình chỉ lỗi chi tiết từng ý.'
+      ].join('<br>');
+    }
+
+    const blocks = [];
+
+    // Câu 1
+    exam.q1.items.forEach((item, idx) => {
+      const picked = answers.q1[idx];
+      if (picked !== item.correct) {
+        blocks.push(
+          `<strong>⚠ Câu 1${String.fromCharCode(97 + idx)}:</strong> Bạn đang chọn <code>${esc(
+            picked || 'trống'
+          )}</code>, đáp án đúng là <code>${esc(item.correct)}</code>.<br>${esc(item.explain)}`
+        );
+      }
+    });
+
+    // Câu 2a
+    if (answers.q2a !== exam.q2.aCorrect) {
+      blocks.push(
+        `<strong>⚠ Câu 2a:</strong> Đáp án đúng là <code>${esc(
+          exam.q2.aCorrect
+        )}</code>. ${esc(exam.q2.aExplain)}`
+      );
+    }
+
+    // Câu 2b & 2c
+    const linkSig = (l) => `${l.col}|${l.table}|${l.refCol}`;
+    const expectedSigs = exam.q2.expectedLinks.map((l) => `${l.childCol}|${l.refTable}|${l.refCol}`);
+    const bSig = linkSig(answers.q2b);
+    const cSig = linkSig(answers.q2c);
+    if (!expectedSigs.includes(bSig)) {
+      const exLink = exam.q2.expectedLinks[0];
+      blocks.push(
+        `<strong>⚠ Câu 2b:</strong> Liên kết hiện tại chưa khớp. Gợi ý chuẩn: <code>${esc(
+          exam.q2.childTable
+        )}.${esc(exLink.childCol)} → ${esc(exLink.refTable)}.${esc(exLink.refCol)}</code>.`
+      );
+    }
+    if (!expectedSigs.includes(cSig) || cSig === bSig) {
+      const exLink = exam.q2.expectedLinks[1];
+      blocks.push(
+        `<strong>⚠ Câu 2c:</strong> ${
+          cSig === bSig && expectedSigs.includes(bSig)
+            ? 'Bạn chọn trùng với Câu 2b! Hãy chọn khóa ngoại còn lại.'
+            : `Liên kết tham chiếu chưa khớp. Gợi ý chuẩn: <code>${esc(exam.q2.childTable)}.${esc(
+                exLink.childCol
+              )} → ${esc(exLink.refTable)}.${esc(exLink.refCol)}</code>.`
+        }`
+      );
+    }
+
+    // Câu 3a-3d
+    ['a', 'b', 'c', 'd'].forEach((k) => {
+      const diag = diagnoseSqlStatement(k, answers.q3[k], exam.q3, true);
+      if (!diag.ok) blocks.push(formatDiagHtml(diag));
+    });
+
+    if (blocks.length === 0) {
+      return '<strong>✓ Tuyệt vời!</strong> Không tìm thấy lỗi sai nào trong toàn bộ bài làm — bạn đạt trọn <strong>2,50 / 2,50 điểm</strong>!';
+    }
+
+    return `Mình tìm thấy <strong>${blocks.length} chỗ cần sửa</strong>:<hr class="ai-sep">${blocks.join('<hr class="ai-sep">')}`;
+  }
+
+  function answerUserMessage(rawText, ctx) {
+    const text = String(rawText || '').trim();
+    const lower = stripDiacriticsLower(text);
+    const allowReveal = Boolean(ctx && (ctx.isGuided || ctx.status === 'submitted'));
+    const q3 = ctx && ctx.exam ? ctx.exam.q3 : null;
+
+    if (!text) return 'Bạn hãy nhập câu hỏi hoặc dán câu lệnh SQL cần kiểm tra nhé!';
+
+    // 1. Pasted SQL detection
+    const inferredKind = inferKindFromSql(text);
+    if (inferredKind && text.length >= 10) {
+      const diag = diagnoseSqlStatement(inferredKind, text, allowReveal ? q3 : null, allowReveal);
+      const note = !allowReveal
+        ? '<div class="ai-note">Đang thi 15 phút: mình chỉ kiểm tra lỗi cú pháp chung, không đối chiếu đáp án của đề.</div>'
+        : '';
+      return note + formatDiagHtml(diag);
+    }
+
+    // 2. Full exam scan
+    if (lower.includes('toan bo') || lower.includes('soi bai') || lower.includes('het bai') || lower.includes('cham thu')) {
+      return diagnoseFullExam(ctx);
+    }
+
+    // 3. Specific SQL sub-question (3a, 3b, 3c, 3d)
+    const partMatch = lower.match(/\b3\s*([abcd])\b/);
+    if (partMatch && ctx && ctx.answers) {
+      const k = partMatch[1];
+      if (!allowReveal) {
+        return 'Khi đang làm bài tính giờ 15 phút, mình không lộ đáp án Câu 3' + k + '. Bạn có thể <strong>dán thẳng câu SQL bạn gõ</strong> vào đây để mình soi lỗi cú pháp (dư phẩy, thiếu nháy đơn, thiếu WHERE…), hoặc chuyển sang <strong>Đề 06 · Hướng dẫn</strong>.';
+      }
+      const diag = diagnoseSqlStatement(k, ctx.answers.q3[k], q3, true);
+      return formatDiagHtml(diag);
+    }
+
+    // 4. Knowledge & quick cheat responses
+    if (lower.includes('vai tro') || (lower.includes('khoa chinh') && !lower.includes('khoa ngoai'))) {
+      return [
+        '<strong>3 vai trò của Khóa chính (Primary Key — 4ES1):</strong>',
+        '<ul class="ai-list">',
+        '<li><strong>Định danh duy nhất</strong> mỗi bản ghi trong bảng (không trùng lặp, không để trống NOT NULL).</li>',
+        '<li><strong>Ngăn chặn dữ liệu trùng lặp</strong> khi nhập mới.</li>',
+        '<li><strong>Làm cơ sở liên kết</strong> để khóa ngoại ở bảng khác tham chiếu tới.</li>',
+        '</ul>',
+        '<strong>Mẹo chọn Câu 1c:</strong> Bảng liên kết thứ 3 luôn dùng khóa chính tổ hợp 3 cột <code>(Mã1, Mã2, CộtThờiĐiểm/Đợt)</code>.'
+      ].join('');
+    }
+
+    if (lower.includes('khoa ngoai') || lower.includes('tham chieu') || lower.includes('cau 2')) {
+      return [
+        '<strong>Mẹo ăn trọn Câu 2 (Khóa ngoại &amp; Tham chiếu):</strong>',
+        '<ul class="ai-list">',
+        '<li>Bảng liên kết thứ 3 mượn 2 mã khóa chính của 2 bảng đầu → đó chính là <strong>2 khóa ngoại</strong> (Câu 2a).</li>',
+        '<li>Ghép liên kết 3 ô theo mẫu: <code>BảngCon.MãX → BảngCha.MãX</code>.</li>',
+        '<li>Không chọn cột ngày/đợt hay cột số lượng làm khóa ngoại.</li>',
+        '<li>Câu 2b và 2c đảo thứ tự cho nhau vẫn được chấm đúng!</li>',
+        '</ul>'
+      ].join('');
+    }
+
+    if (lower.includes('where')) {
+      return [
+        '<strong>Lỗi thiếu WHERE — cực kì hay mất điểm:</strong>',
+        '<ul class="ai-list">',
+        '<li><code>UPDATE TenBang SET Cot = Moi</code> thiếu WHERE → sửa nhầm <strong>tất cả các dòng</strong> trong bảng!</li>',
+        '<li><code>DELETE FROM TenBang</code> thiếu WHERE → xóa sạch <strong>toàn bộ dữ liệu</strong> trong bảng!</li>',
+        "<li>Nhớ bọc giá trị mã chữ trong dấu nháy đơn: <code>WHERE Ma = 'MA01';</code></li>",
+        '</ul>'
+      ].join('');
+    }
+
+    if (lower.includes('4 lenh') || lower.includes('cu phap') || lower.includes('tom tat') || lower.includes('cau 3')) {
+      return [
+        '<strong>Khung chuẩn 4 câu lệnh SQL (Câu 3a–3d):</strong>',
+        '<pre><code>CREATE TABLE Bang (\n  Ma VARCHAR(10) PRIMARY KEY,\n  Ten VARCHAR(50) NOT NULL,\n  So INT\n);\n\nINSERT INTO Bang (Ma, Ten, So)\nVALUES (\'M01\', \'Ten mau\', 10);\n\nUPDATE Bang SET So = 12 WHERE Ma = \'M01\';\n\nDELETE FROM Bang WHERE Ma = \'M01\';</code></pre>',
+        'Chú ý: không đặt dấu phẩy sau cột cuối cùng của <code>CREATE TABLE</code>; chữ bọc nháy đơn <code>\'...\'</code>, số viết thẳng!'
+      ].join('');
+    }
+
+    if (lower.includes('cau 1')) {
+      return allowReveal
+        ? diagnoseFullExam(ctx)
+        : 'Mẹo Câu 1: Hai bảng đầu chọn cột mã duy nhất (<code>Ma...</code>). Bảng liên kết thứ 3 chọn khóa chính tổ hợp 3 cột <code>(Mã1, Mã2, CộtThờiĐiểm/Đợt)</code>.';
+    }
+
+    return [
+      'Mình là trợ lí AI soi lỗi SQL &amp; CSDL. Bạn thử một trong các cách sau nhé:',
+      '<ul class="ai-list">',
+      '<li>Bấm nút <strong>Soi toàn bộ bài làm</strong> hoặc <strong>Soi Câu 3a–3d</strong> ở trên.</li>',
+      '<li>Dán trực tiếp 1 câu SQL bạn đang nghi ngờ sai vào ô chat để mình chỉ ra lỗi cú pháp ngay!</li>',
+      '<li>Hỏi nhanh: <em>"vai trò khóa chính"</em>, <em>"mẹo khóa ngoại"</em>, <em>"lỗi thiếu WHERE"</em>, <em>"tóm tắt 4 lệnh SQL"</em>.</li>',
+      '</ul>'
+    ].join('');
+  }
+
+  /* ==================== UI MOUNTING ==================== */
+  function mountUi() {
+    if (typeof document === 'undefined' || !document.body) return;
+    if (document.getElementById('ai-fab')) return;
+
+    const fab = document.createElement('button');
+    fab.id = 'ai-fab';
+    fab.type = 'button';
+    fab.className = 'ai-fab';
+    fab.setAttribute('aria-label', 'Mở Trợ lí AI soi lỗi SQL');
+    fab.innerHTML = `
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9L12 3z"/>
+        <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/>
+      </svg>
+      <span>AI soi lỗi</span>
+      <span id="ai-fab-badge" class="ai-fab-badge hidden">0</span>
+    `;
+
+    const panel = document.createElement('aside');
+    panel.id = 'ai-panel';
+    panel.className = 'ai-panel hidden';
+    panel.setAttribute('aria-label', 'Trợ lí AI soi lỗi SQL và CSDL');
+    panel.innerHTML = `
+      <div class="ai-header">
+        <div>
+          <div class="ai-title">Trợ lí AI soi lỗi SQL &amp; CSDL</div>
+          <div class="ai-mode" id="ai-mode-pill">Sẵn sàng hỗ trợ</div>
+        </div>
+        <button type="button" class="ai-close" id="ai-close" aria-label="Đóng khung AI">✕</button>
+      </div>
+      <div class="ai-quick-bar">
+        <button type="button" class="ai-chip" data-ai-cmd="soi-all">Soi toàn bộ bài làm</button>
+        <button type="button" class="ai-chip" data-ai-cmd="3a">Soi Câu 3a</button>
+        <button type="button" class="ai-chip" data-ai-cmd="3b">Soi Câu 3b</button>
+        <button type="button" class="ai-chip" data-ai-cmd="3c">Soi Câu 3c</button>
+        <button type="button" class="ai-chip" data-ai-cmd="3d">Soi Câu 3d</button>
+        <button type="button" class="ai-chip" data-ai-cmd="pkfk">Mẹo Khóa chính / Khóa ngoại</button>
+        <button type="button" class="ai-chip" data-ai-cmd="syntax">Tóm tắt 4 lệnh SQL</button>
+      </div>
+      <div class="ai-messages" id="ai-messages" aria-live="polite"></div>
+      <form class="ai-form" id="ai-form">
+        <input
+          type="text"
+          id="ai-input"
+          class="ai-input"
+          placeholder="Dán câu SQL hoặc hỏi lỗi sai..."
+          autocomplete="off"
+        />
+        <button type="submit" class="ai-send">Gửi</button>
+      </form>
+    `;
+
+    document.body.appendChild(fab);
+    document.body.appendChild(panel);
+
+    const msgsEl = document.getElementById('ai-messages');
+    const inputEl = document.getElementById('ai-input');
+    const badgeEl = document.getElementById('ai-fab-badge');
+    const modeEl = document.getElementById('ai-mode-pill');
+
+    function getCtx() {
+      return global.PracticeExamBridge ? global.PracticeExamBridge.getContext() : null;
+    }
+
+    function appendMsg(role, html) {
+      const div = document.createElement('div');
+      div.className = `ai-msg ai-msg-${role}`;
+      div.innerHTML = html;
+      msgsEl.appendChild(div);
+      msgsEl.scrollTop = msgsEl.scrollHeight;
+    }
+
+    function syncStatus() {
+      const ctx = getCtx();
+      if (!ctx) return;
+      if (ctx.isGuided) {
+        modeEl.textContent = 'Đề 06 Hướng dẫn · Soi chi tiết';
+        badgeEl.classList.add('hidden');
+      } else if (ctx.status === 'submitted' && ctx.grading) {
+        const wrongCount = ctx.grading.items.filter((it) => !it.pass).length;
+        modeEl.textContent =
+          wrongCount > 0 ? `Đã nộp · Phát hiện ${wrongCount} lỗi` : 'Đã nộp · Bài làm đạt 2,50/2,50';
+        if (wrongCount > 0) {
+          badgeEl.textContent = String(wrongCount);
+          badgeEl.classList.remove('hidden');
+        } else {
+          badgeEl.classList.add('hidden');
+        }
+      } else if (ctx.status === 'running') {
+        modeEl.textContent = 'Đang thi 15p · Chỉ gợi ý cú pháp';
+        badgeEl.classList.add('hidden');
+      } else {
+        modeEl.textContent = 'Sẵn sàng hỗ trợ';
+        badgeEl.classList.add('hidden');
+      }
+    }
+
+    function openPanel() {
+      panel.classList.remove('hidden');
+      fab.classList.add('is-open');
+      syncStatus();
+    }
+
+    function closePanel() {
+      panel.classList.add('hidden');
+      fab.classList.remove('is-open');
+    }
+
+    fab.addEventListener('click', () => {
+      if (panel.classList.contains('hidden')) openPanel();
+      else closePanel();
+    });
+
+    document.getElementById('ai-close').addEventListener('click', closePanel);
+
+    panel.querySelectorAll('.ai-chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        const cmd = chip.dataset.aiCmd;
+        const ctx = getCtx();
+        appendMsg('user', esc(chip.textContent));
+        if (cmd === 'soi-all') {
+          appendMsg('bot', diagnoseFullExam(ctx));
+        } else if (['3a', '3b', '3c', '3d'].includes(cmd)) {
+          appendMsg('bot', answerUserMessage('Soi câu ' + cmd, ctx));
+        } else if (cmd === 'pkfk') {
+          appendMsg('bot', answerUserMessage('vai trò khóa chính', ctx) + '<hr class="ai-sep">' + answerUserMessage('mẹo khóa ngoại', ctx));
+        } else if (cmd === 'syntax') {
+          appendMsg('bot', answerUserMessage('tóm tắt 4 lệnh sql', ctx));
+        }
+      });
+    });
+
+    document.getElementById('ai-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const raw = inputEl.value.trim();
+      if (!raw) return;
+      inputEl.value = '';
+      appendMsg('user', esc(raw));
+      const reply = answerUserMessage(raw, getCtx());
+      appendMsg('bot', reply);
+    });
+
+    global.addEventListener('practice:updated', syncStatus);
+
+    appendMsg(
+      'bot',
+      'Chào bạn! Mình là <strong>Trợ lí AI soi lỗi SQL &amp; CSDL</strong>.<br>Hãy dán câu SQL bạn đang nghi sai, hoặc bấm <strong>Soi toàn bộ bài làm</strong> để mình chỉ rõ từng lỗi và cách sửa nhé!'
+    );
+    syncStatus();
+  }
+
+  global.SqlAiCoach = {
+    detectSyntaxOnlyIssues,
+    detectMissingQuotesInValues,
+    diagnoseSqlStatement,
+    diagnoseFullExam,
+    answerUserMessage
+  };
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', mountUi);
+    } else {
+      mountUi();
+    }
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+  </script>
+</body>
+</html>

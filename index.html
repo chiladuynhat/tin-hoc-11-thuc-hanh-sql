@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiểm tra Thực hành CSDL &amp; SQL — Tin học 11 (15 phút)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Thanh giám sát cố định trên cùng: Thời gian 15 phút + Đếm số lần thoát tab -->
+  <header class="exam-topbar">
+    <div class="topbar-inner">
+      <div class="topbar-brand">
+        <span class="badge-teal">Thực hành Tin 11</span>
+        <span class="brand-title">Bài kiểm tra CSDL &amp; SQL (B13, B14)</span>
+      </div>
+
+      <div class="monitor-cluster">
+        <div class="monitor-pill" id="timer-pill" title="Thời gian làm bài còn lại">
+          <span class="pill-lbl">Thời gian</span>
+          <strong class="pill-val mono" id="timer-display">15:00</strong>
+        </div>
+
+        <div class="monitor-pill" id="tab-pill" title="Tối đa 2 lần thoát tab; lần thứ 3 tự động nộp bài">
+          <span class="pill-lbl">Thoát tab</span>
+          <strong class="pill-val mono" id="tab-display">0 / 2</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Banner cảnh báo khi thoát tab -->
+    <div id="tab-warning-bar" class="warning-bar hidden" role="alert" aria-live="assertive">
+      <div class="warning-inner">
+        <div id="tab-warning-text"></div>
+        <button type="button" class="btn-dismiss" id="btn-dismiss-warning">Đã hiểu</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="sheet-wrap">
+    <!-- Khung thông tin học sinh + Chọn đề + Bắt đầu -->
+    <section class="sheet-card setup-card">
+      <div class="setup-head">
+        <div>
+          <h1>Kiểm tra Thực hành Cơ sở dữ liệu &amp; SQL</h1>
+          <p class="muted small">Thời gian làm bài: <strong>15 phút</strong> · Không có trắc nghiệm · Giới hạn thoát tab: <strong>tối đa 2 lần</strong> (lần thứ 3 hệ thống tự động nộp bài).</p>
+        </div>
+        <div class="exam-switcher" id="exam-selector"></div>
+      </div>
+
+      <div class="student-grid">
+        <label class="field-group">
+          <span>Họ và tên học sinh</span>
+          <input type="text" id="student-name" placeholder="Ví dụ: Nguyễn Văn A" autocomplete="off" />
+        </label>
+        <label class="field-group">
+          <span>Lớp</span>
+          <input type="text" id="student-class" placeholder="Ví dụ: 11A1" autocomplete="off" />
+        </label>
+        <div class="setup-actions">
+          <button type="button" class="btn btn-dark" id="btn-start">Bắt đầu ôn tập (15 phút)</button>
+          <button type="button" class="btn btn-outline" id="btn-random">Đổi đề ngẫu nhiên</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Phần đề bài và bài làm -->
+    <article id="exam-paper" class="sheet-card paper-card">
+      <!-- Đề bài -->
+      <section class="paper-section" id="problem-statement"></section>
+
+      <!-- Câu 1: Khóa chính -->
+      <section class="paper-section" id="section-q1"></section>
+
+      <!-- Câu 2: Khóa ngoại & Tham chiếu -->
+      <section class="paper-section" id="section-q2"></section>
+
+      <!-- Câu 3: Câu lệnh SQL tự gõ -->
+      <section class="paper-section" id="section-q3"></section>
+
+      <!-- Thanh nút nộp bài & biên bản -->
+      <section class="paper-footer-actions">
+        <div class="action-buttons">
+          <button type="button" class="btn btn-submit" id="btn-submit" disabled>Nộp bài &amp; Chấm điểm</button>
+          <button type="button" class="btn btn-outline" id="btn-retry">Làm lại đề ôn tập</button>
+          <button type="button" class="btn btn-outline" id="btn-download" disabled>Tải biên bản (.txt)</button>
+        </div>
+
+        <div id="result-summary" class="result-summary hidden"></div>
+      </section>
+
+      <!-- Bảng chi tiết kết quả & Đáp án chuẩn sau khi nộp -->
+      <section id="result-detail" class="result-detail hidden"></section>
+    </article>
+  </main>
+
+  <script src="js/sql-engine.js"></script>
+  <script src="js/data-practice.js"></script>
+  <script src="js/practice-app.js"></script>
+  <script src="js/ai-helper.js"></script>
+</body>
+</html>
